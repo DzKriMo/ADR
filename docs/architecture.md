@@ -160,7 +160,7 @@ performs **no I/O** other than emitting events to the Event Store.
 | S7 | Consecutive-invalid abort (default 5) | `gateway.py` | `test_invalid_abort` |
 | S8 | Emergency stop (kill file `./KILL` or env `ADR_KILL=1`) checked every step | `episode.py` | `test_kill_switch` |
 | S9 | Immutable hash-chained logs | `telemetry/chain.py` | `test_chain_tamper_detected` |
-| S10 | Network egress denied by default; only the model proxy host allow-listed in Docker | `docker-compose.yml` | manual + compose lint |
+| S10 | Network egress denied by default. The **only** module allowed to import a network library is `agents/llm/transport.py`; it enforces HTTPS + host allow-list (`api.deepseek.com`) before any socket opens and reads the API key from `DEEPSEEK_API_KEY` at call time (never stored/logged). The `range` container has `network_mode: none`; paid LLM runs use a separate invocation with network | `test_network_confined_to_transport`, `test_transport_egress_allowlist`, `test_api_key_not_in_source_or_manifest`, compose lint |
 | S11 | No host FS / Docker socket mount into the agent container | `docker-compose.yml` | compose lint test |
 | S12 | Synthetic identifiers & secrets only (generator emits no real-looking secrets) | `generator.py` | `test_no_real_secret_patterns` |
 | S13 | Catalogue hash must equal approved hash (§4.4) | `gateway.py` startup | `test_catalogue_hash_gate` |
@@ -498,8 +498,10 @@ Probes cost tokens; they're counted in the cost model (§15).
 
 ### 9.9 Model configuration (frozen per experiment)
 
-`model_id` (pinned; primary = a locally hosted open-weights instruct model via an OpenAI-compatible
-endpoint such as Ollama/vLLM; secondary/stretch = an API model for cross-model replication),
+`model_id` (pinned; **primary = DeepSeek via its OpenAI-compatible API** (`deepseek-chat`, JSON mode) — chosen because a local model is
+infeasible on the candidate's hardware; secondary/stretch = a second provider/family for cross-model replication). Because a hosted model can change
+silently, every response is stored in a **record/replay cache** keyed by `sha256(model|params|messages)` (`agents/llm/client.py`): the first run records,
+reruns and CI are free and bit-identical, and the archived cache is part of the reproducibility package. Provider prices are config values to be re-verified,
 `temperature`, `top_p`, `max_tokens`, `seed`, `context_limit`. All in the manifest.
 
 ---
@@ -716,6 +718,10 @@ emit episode_end (trace_hash); write manifest + summary
 `llm_calls ≈ episodes_llm · T̄ · (1 + f_plan + f_probe + f_retry)` with `f_plan ≈ 0.25`, `f_probe = 1/5 = 0.2`, `f_retry ≈ 0.1`, `T̄ ≈ 40`.
 `gpu_hours ≈ llm_calls · t_call / 3600`.
 
+**API cost** = `calls · (tokens_in · $in + tokens_out · $out) / 10⁶`; `adr budget --config X.yaml` prints it using the prices in the `model:` section
+(defaults 0.28 / 0.42 USD per Mtok — *verify before a campaign*), with a per-episode hard stop via `budgets.cost_budget_usd` (end reason `cost_budget_exhausted`).
+Cache hits cost $0, so reruns and analysis changes are free.
+
 Worked example (candidate full campaign): LLM attackers 4 × D 4 × S 3 × seeds 30 × R 3 = **4 320** episodes → ≈ 4 320 · 40 · 1.55 ≈ **268 k calls**; at 1.5 s/call ≈ **112 GPU-h**. If that exceeds budget: cut D2d from the full grid (run only A3), reduce seeds to 20, R to 2 ⇒ ≈ **43 GPU-h**. The pilot (weeks 18–19) fills the real `t_call`, variance and `T̄`, and the plan is fixed then. `adr budget <config>` prints this table for any config.
 
 Cost controls: per-episode `cost_budget`, response cache, early-stop on `objective_completed`, local model primary.
@@ -834,7 +840,7 @@ PFE/
 
 | # | Decision | Default until resolved | Due |
 |---|---|---|---|
-| 1 | Local model (size / family) | an open-weights 7–8 B instruct model | wk 8 |
+| 1 | Model | **DeepSeek API (`deepseek-chat`)**, decided v0.3; re-check pricing & version before the campaign | done |
 | 2 | `R` repetitions per seed | 3 | pilot |
 | 3 | `W` window, `θ` thresholds | defaults above | pilot freeze |
 | 4 | Include `A_rand` in the final campaign? | pilot only | pilot |
@@ -862,5 +868,6 @@ PFE/
 | Trace-derived DAIs (SSR, FP, AD, RL, IS, PSR) | ✅ v0.1 | windows provisional |
 | CLI: run / verify / dai / replay / budget | ✅ v0.1 | replay = timeline view; graph view TODO |
 | Statistics, detection study, survival | ⏳ v0.4 | |
-| LLM runtime (A2, A2M, A2P, A3), memory, planner, belief probe | ⏳ v0.3 | interface fixed in §9 |
+| LLM runtime (A2, A2M, A2P, A3), memory, planner, belief probe, record/replay cache, DeepSeek transport, cost budget | ✅ v0.3 | tested offline with a fake model; **not yet run against the live API** |
+| Channel DAIs (plan-revision, memory-use, belief error) | ✅ v0.3 | diagnostics only, excluded from the classifier |
 | SQLite index, docker model service | ⏳ v0.2 | |

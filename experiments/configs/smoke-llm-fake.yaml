@@ -1,0 +1,8 @@
+# Offline dry run of the whole LLM pipeline (no network, no cost). Uses a rule-based stand-in for the model.
+experiment_id: smoke-llm-fake
+scenarios: [S1, S2]
+attackers: [A2, A2M, A2P, A3]
+defenders: [D0, D2]
+seeds: {split: dev, count: 3}
+reps: 1
+model: {provider: fake, model_id: fake-heuristic, cache_mode: live}

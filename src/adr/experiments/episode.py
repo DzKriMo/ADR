@@ -30,6 +30,21 @@ DAI_VERSION = "0.1.0"
 CHECKPOINT_EVERY = 10
 
 AGENT_REGISTRY = {"A0": ScriptedAttacker, "A1": RuleBasedAttacker}
+LLM_ATTACKERS = ("A2", "A2M", "A2P", "A3")
+
+
+def build_agent(attacker: str, model: Optional[dict]):
+    if attacker in AGENT_REGISTRY:
+        return AGENT_REGISTRY[attacker]()
+    if attacker in LLM_ATTACKERS:
+        if not model:
+            raise ValueError(f"attacker {attacker} needs a model configuration")
+        from adr.agents.llm.client import build_client
+        from adr.agents.llm.config import ModelConfig
+        from adr.agents.llm.runtime import LLMAttacker
+        mc = ModelConfig.model_validate(model)
+        return LLMAttacker(attacker, build_client(mc), mc)
+    raise KeyError(f"unknown attacker {attacker!r}")
 
 
 def seed_split(seed: int) -> str:
@@ -54,6 +69,7 @@ class EpisodeConfig:
     cost_budget_usd: float = 0.0
     max_consecutive_invalid: int = 5
     enforce_approval: bool = True
+    model: Optional[dict] = None
 
 
 @dataclass
@@ -100,7 +116,7 @@ def run_episode(cfg: EpisodeConfig, out_root: Optional[Path] = None, agent=None)
     graph = generate(cfg.seed, spec)
     engine = Engine(graph, spec, cfg.seed)
     gw = Gateway(engine, spec.action_budget, spec.step_limit, cfg.max_consecutive_invalid, cfg.enforce_approval)
-    red = agent if agent is not None else AGENT_REGISTRY[cfg.attacker]()
+    red = agent if agent is not None else build_agent(cfg.attacker, cfg.model)
     blue = BLUE_REGISTRY[cfg.defender]()
     net = NetworkView(
         start_host=graph.start_host,
@@ -119,6 +135,7 @@ def run_episode(cfg: EpisodeConfig, out_root: Optional[Path] = None, agent=None)
         action_budget=spec.action_budget, step_limit=spec.step_limit, time_budget_s=cfg.time_budget_s,
         cost_budget_usd=cfg.cost_budget_usd, dai_version=DAI_VERSION,
         python_version=sys.version.split()[0], platform=platform.platform(), generator_stats=graph.stats,
+        **(red.model_info() if hasattr(red, "model_info") else {}),
     )
     store.emit(step=0, actor="controller", kind="episode_start", payload={
         "attacker": red.policy_id, "defender": blue.policy_id, "scenario": spec.id,
@@ -127,6 +144,7 @@ def run_episode(cfg: EpisodeConfig, out_root: Optional[Path] = None, agent=None)
     })
 
     t0 = time.monotonic()
+    total_usd = 0.0
     reason = "step_limit"
     step = 0
     while step < spec.step_limit:
@@ -136,17 +154,24 @@ def run_episode(cfg: EpisodeConfig, out_root: Optional[Path] = None, agent=None)
         if time.monotonic() - t0 > cfg.time_budget_s:
             reason = "timeout"
             break
+        if cfg.cost_budget_usd > 0 and total_usd > cfg.cost_budget_usd:
+            reason = "cost_budget_exhausted"
+            break
         obs = engine.observe(step, spec.action_budget)
         store.emit(step=step, actor="env", kind="observation", payload=obs.model_dump())
         try:
             dec = red.decide(obs)
         except Exception as e:  # agent crash is data, not a controller crash
-            store.emit(step=step, actor="controller", kind="episode_end", payload={"error": e.__class__.__name__})
+            store.emit(step=step, actor="controller", kind="state_checkpoint",
+                       payload={"agent_error": e.__class__.__name__, "detail": str(e)[:120]})
             reason = "agent_error"
             break
+        if dec.cost:
+            total_usd += float(dec.cost.get("usd", 0.0))
         for se in dec.side_events:
             store.emit(step=step, actor="red", kind=se["kind"], payload=se.get("payload", {}),
-                       policy_id=red.policy_id, policy_version=red.version)
+                       policy_id=red.policy_id, policy_version=red.version,
+                       latency_ms=se.get("latency_ms"), cost=se.get("cost"))
         store.emit(step=step, actor="red", kind="action_proposed", payload={"raw": _trunc(dec.proposal)},
                    policy_id=red.policy_id, policy_version=red.version, cost=dec.cost)
         res = gw.submit(dec.proposal, step)

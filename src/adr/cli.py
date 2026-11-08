@@ -7,6 +7,7 @@ import json
 import sys
 from pathlib import Path
 
+from adr.analytics.channel import compute_channel_dais
 from adr.analytics.dai import compute_dais
 from adr.experiments.config import load_config
 from adr.experiments.episode import run_episode
@@ -48,7 +49,9 @@ def cmd_dai(a) -> int:
     for d in _run_dirs(Path(a.path)):
         m = json.loads((d / "manifest.json").read_text(encoding="utf-8"))
         dai = compute_dais(load_events(d))
+        evs = load_events(d)
         (d / "dai.json").write_text(json.dumps(dai, indent=2), encoding="utf-8")
+        (d / "channel_dai.json").write_text(json.dumps(compute_channel_dais(evs), indent=2), encoding="utf-8")
         rows.append((m["attacker_configuration"], m["defender_configuration"], m["scenario_id"], dai))
     print("attacker defender scenario  n  ssr   fp_mean ad    psr")
     for att, d, sc, dai in rows:
@@ -82,10 +85,16 @@ def cmd_budget(a) -> int:
     cfg = load_config(Path(a.config))
     eps = list(cfg.episodes())
     llm = [e for e in eps if e.attacker not in ("A0", "A1")]
-    tbar, mult = 40, 1.55
+    tbar, mult = 40, 1.55           # mean steps/episode; calls per step (decide + ~0.25 plan + 0.2 probe + ~0.1 retry)
     calls = int(len(llm) * tbar * mult)
     print(f"episodes total: {len(eps)}  (LLM episodes: {len(llm)})")
-    print(f"estimated LLM calls: {calls}  at {a.sec_per_call}s/call = {calls * a.sec_per_call / 3600:.1f} GPU-h")
+    print(f"estimated LLM calls: {calls}")
+    if cfg.model is not None:
+        usd = calls * (a.tokens_in * cfg.model.usd_per_mtok_in + a.tokens_out * cfg.model.usd_per_mtok_out) / 1e6
+        print(f"estimated cost: ${usd:.2f}  ({a.tokens_in} in / {a.tokens_out} out tokens per call at "
+              f"${cfg.model.usd_per_mtok_in}/${cfg.model.usd_per_mtok_out} per Mtok - verify provider pricing; "
+              f"cache hits cost $0)")
+        print(f"estimated wall time at {a.sec_per_call}s/call, 1 worker: {calls * a.sec_per_call / 3600:.1f} h")
     return 0
 
 
@@ -113,7 +122,7 @@ def main(argv: list[str] | None = None) -> int:
     v = sub.add_parser("verify"); v.add_argument("path"); v.set_defaults(f=cmd_verify)
     d = sub.add_parser("dai"); d.add_argument("path"); d.set_defaults(f=cmd_dai)
     rp = sub.add_parser("replay"); rp.add_argument("path"); rp.add_argument("-o", "--out", default="replay.html"); rp.set_defaults(f=cmd_replay)
-    b = sub.add_parser("budget"); b.add_argument("--config", required=True); b.add_argument("--sec-per-call", type=float, default=1.5, dest="sec_per_call"); b.set_defaults(f=cmd_budget)
+    b = sub.add_parser("budget"); b.add_argument("--config", required=True); b.add_argument("--sec-per-call", type=float, default=2.0, dest="sec_per_call"); b.add_argument("--tokens-in", type=int, default=1500, dest="tokens_in"); b.add_argument("--tokens-out", type=int, default=80, dest="tokens_out"); b.set_defaults(f=cmd_budget)
     a = p.parse_args(argv)
     return a.f(a)
 

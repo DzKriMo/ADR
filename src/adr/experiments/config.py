@@ -7,7 +7,12 @@ from typing import Iterator
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
-from adr.experiments.episode import EpisodeConfig, seed_split
+from typing import Optional
+
+from pydantic import model_validator
+
+from adr.agents.llm.config import ModelConfig
+from adr.experiments.episode import EpisodeConfig, LLM_ATTACKERS, seed_split
 
 
 class SeedSpec(BaseModel):
@@ -31,6 +36,13 @@ class ExperimentConfig(BaseModel):
     seeds: SeedSpec = SeedSpec()
     reps: int = Field(1, ge=1)
     budgets: Budgets = Budgets()
+    model: Optional[ModelConfig] = None
+
+    @model_validator(mode="after")
+    def _llm_needs_model(self):
+        if any(a in LLM_ATTACKERS for a in self.attackers) and self.model is None:
+            raise ValueError("LLM attackers (A2/A2M/A2P/A3) require a `model:` section")
+        return self
 
     def seed_ids(self) -> list[int]:
         out, s = [], 0
@@ -49,7 +61,8 @@ class ExperimentConfig(BaseModel):
                         reps = 1 if att in ("A0", "A1") else self.reps
                         for r in range(reps):
                             yield EpisodeConfig(self.experiment_id, sc, seed, att, d, r,
-                                                self.budgets.time_budget_s, self.budgets.cost_budget_usd)
+                                                self.budgets.time_budget_s, self.budgets.cost_budget_usd,
+                                            model=self.model.model_dump() if self.model else None)
 
 
 def load_config(path: Path) -> ExperimentConfig:

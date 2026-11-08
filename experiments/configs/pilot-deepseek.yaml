@@ -1,0 +1,16 @@
+# SMALL paid pilot against the DeepSeek API. Needs env var DEEPSEEK_API_KEY. Responses are cached in runs/llm_cache.jsonl,
+# so re-running this file is free. Check `adr budget --config <this file>` first.
+experiment_id: pilot-deepseek
+scenarios: [S1, S2]
+attackers: [A2, A2M, A2P, A3]
+defenders: [D0, D1]
+seeds: {split: dev, count: 3}
+reps: 1
+budgets: {time_budget_s: 600, cost_budget_usd: 0.25}     # hard stop per episode
+model:
+  provider: deepseek
+  model_id: deepseek-chat
+  temperature: 0.2
+  max_tokens: 300
+  cache_mode: record
+  cache_path: runs/llm_cache.jsonl

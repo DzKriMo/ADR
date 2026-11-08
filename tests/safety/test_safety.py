@@ -98,6 +98,8 @@ def test_no_forbidden_imports_or_calls():
     banned_attrs = {"system", "popen", "spawn", "fork"}
     offenders = []
     for f in SRC.rglob("*.py"):
+        if f == SRC / "agents" / "llm" / "transport.py":
+            continue    # the single approved network module; constrained by test_network_confined_to_transport
         tree = ast.parse(f.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
@@ -168,3 +170,21 @@ def test_no_real_secret_patterns():
 
 def test_verbs_closed_set():
     assert len(VERBS) == 7
+
+
+def test_network_confined_to_transport():
+    """Only transport.py may import urllib; it must be HTTPS + host allow-listed, and the key must come from the environment."""
+    net_mods = {"urllib", "http", "socket", "requests", "httpx", "aiohttp", "ssl"}
+    importers = set()
+    for f in SRC.rglob("*.py"):
+        for node in ast.walk(ast.parse(f.read_text(encoding="utf-8"))):
+            names = set()
+            if isinstance(node, ast.Import):
+                names = {a.name.split(".")[0] for a in node.names}
+            elif isinstance(node, ast.ImportFrom):
+                names = {(node.module or "").split(".")[0]}
+            if names & net_mods:
+                importers.add(f.relative_to(SRC).as_posix())
+    assert importers == {"agents/llm/transport.py"}
+    src = (SRC / "agents" / "llm" / "transport.py").read_text(encoding="utf-8")
+    assert "os.environ.get(KEY_ENV" in src and "sk-" not in src

@@ -17,7 +17,7 @@ class Result(BaseModel):
 
 
 class Manifest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", protected_namespaces=())
     experiment_id: str
     run_id: str
     scenario_id: str
