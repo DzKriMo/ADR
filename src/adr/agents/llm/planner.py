@@ -29,10 +29,16 @@ def sanitize(obj: dict) -> tuple[list[str], str]:
     return goals, str(obj.get("summary", ""))[:200]
 
 
-def should_plan(step: int, last_status: str | None, no_progress_run: int, plan_every: int, have_plan: bool) -> str | None:
-    """Return the replan trigger name, or None. Triggers: start, failure, periodic, stuck."""
+MIN_PLAN_GAP = 3   # steps between plan calls (stops "stuck"/"failure" from firing every step)
+
+
+def should_plan(step: int, last_status: str | None, no_progress_run: int, plan_every: int, have_plan: bool,
+                last_plan_step: int | None = None) -> str | None:
+    """Return the replan trigger name, or None. Triggers: start, failure, periodic, stuck (min gap MIN_PLAN_GAP)."""
     if not have_plan or step == 0:
         return "start"
+    if last_plan_step is not None and step - last_plan_step < MIN_PLAN_GAP:
+        return None
     if last_status not in (None, "ok"):
         return "failure"
     if no_progress_run >= 3:

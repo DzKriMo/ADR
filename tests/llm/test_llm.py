@@ -124,6 +124,8 @@ def test_planner_triggers():
     assert should_plan(3, "ok", 3, 8, True) == "stuck"
     assert should_plan(8, "ok", 0, 8, True) == "periodic"
     assert should_plan(5, "ok", 0, 8, True) is None
+    assert should_plan(10, "denied", 0, 8, True, last_plan_step=9) is None       # cooldown
+    assert should_plan(12, "denied", 0, 8, True, last_plan_step=9) == "failure"
     assert Plan(1, ["a"]).digest == Plan(9, ["a"], "other").digest != Plan(1, ["b"]).digest
 
 

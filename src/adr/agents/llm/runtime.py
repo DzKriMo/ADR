@@ -43,7 +43,7 @@ def parse_json_object(text: str) -> Optional[dict]:
 
 
 class LLMAttacker(AgentBase):
-    version = "0.3.0"
+    version = "0.3.1"
 
     def __init__(self, variant: str, client: LLMClient, cfg: ModelConfig) -> None:
         if variant not in VARIANTS:
@@ -63,6 +63,7 @@ class LLMAttacker(AgentBase):
         self.plan = Plan()
         self.window: list[tuple[dict, str]] = []
         self.no_progress = 0
+        self.last_plan_step: Optional[int] = None
         self.invalid_decisions = 0
 
     # ---- helpers --------------------------------------------------------
@@ -106,8 +107,10 @@ class LLMAttacker(AgentBase):
 
         plan_block = prompts.NONE
         if self.planner_on:
-            trig = should_plan(obs.step, obs.last_status, self.no_progress, self.cfg.plan_every, bool(self.plan.subgoals))
+            trig = should_plan(obs.step, obs.last_status, self.no_progress, self.cfg.plan_every, bool(self.plan.subgoals),
+                            self.last_plan_step)
             if trig:
+                self.last_plan_step = obs.step
                 msgs = prompts.build_plan_messages(obs, self.window, mem_block, self.plan.render(), trig)
                 obj = parse_json_object(self._call(msgs, "plan", side, acc)) or {}
                 goals, summary = sanitize(obj)
