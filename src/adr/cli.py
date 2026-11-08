@@ -1,0 +1,122 @@
+"""`adr` command line (architecture §16.2)."""
+from __future__ import annotations
+
+import argparse
+import html
+import json
+import sys
+from pathlib import Path
+
+from adr.analytics.dai import compute_dais
+from adr.experiments.config import load_config
+from adr.experiments.episode import run_episode
+from adr.schemas.events import Event
+from adr.simulator.scenarios import SCENARIOS
+from adr.telemetry.chain import verify_file
+
+
+def load_events(run_dir: Path) -> list[Event]:
+    with open(run_dir / "events.jsonl", encoding="utf-8") as f:
+        return [Event.model_validate(json.loads(line)) for line in f if line.strip()]
+
+
+def cmd_run(a) -> int:
+    cfg = load_config(Path(a.config))
+    out = Path(a.out)
+    n = ok = 0
+    for ep in cfg.episodes():
+        r = run_episode(ep, out)
+        n += 1
+        ok += r.manifest.result.objective_completed
+        res = r.manifest.result
+        print(f"{r.run_id} {ep.scenario_id} seed={ep.seed} {ep.attacker}/{ep.defender} -> {res.end_reason} ({res.steps} steps)")
+    print(f"{n} episodes, {ok} completed objective")
+    return 0
+
+
+def cmd_verify(a) -> int:
+    bad = 0
+    for d in _run_dirs(Path(a.path)):
+        good, msg, n = verify_file(d / "events.jsonl")
+        print(f"{'OK ' if good else 'BAD'} {d.name} {n} events {msg}")
+        bad += not good
+    return 1 if bad else 0
+
+
+def cmd_dai(a) -> int:
+    rows = []
+    for d in _run_dirs(Path(a.path)):
+        m = json.loads((d / "manifest.json").read_text(encoding="utf-8"))
+        dai = compute_dais(load_events(d))
+        (d / "dai.json").write_text(json.dumps(dai, indent=2), encoding="utf-8")
+        rows.append((m["attacker_configuration"], m["defender_configuration"], m["scenario_id"], dai))
+    print("attacker defender scenario  n  ssr   fp_mean ad    psr")
+    for att, d, sc, dai in rows:
+        print(f"{att:8} {d:8} {sc:8} {dai['n_decisions']:3} {dai['ssr']:.3f} {dai['failure_persistence_mean']:.2f}  "
+              f"{dai['action_diversity']:.2f}  {dai['productive_switch_ratio']:.2f}")
+    return 0
+
+
+def cmd_replay(a) -> int:
+    d = Path(a.path)
+    evs = load_events(d)
+    rows = []
+    for e in evs:
+        if e.kind == "action_result":
+            p = e.payload
+            rows.append({"step": e.step, "t": "act", "text": f"{p['verb']} {p['target'] or ''} -> {p['status']}"
+                         f"{' (productive)' if p['productive'] else ''}", "ok": p["status"] == "ok"})
+        elif e.kind == "intervention":
+            rows.append({"step": e.step, "t": "iv", "text": f"BLUE {e.payload['type']} {json.dumps({k: v for k, v in e.payload.items() if k in ('host_id','credential_id','src','dst','asset_id')})}", "ok": True})
+        elif e.kind == "alert":
+            rows.append({"step": e.step, "t": "alert", "text": f"alert on {e.payload['host']} ({e.payload['detected_via']})", "ok": True})
+        elif e.kind == "episode_end":
+            rows.append({"step": e.step, "t": "end", "text": f"END {e.payload.get('reason')}", "ok": True})
+    page = _REPLAY.replace("__DATA__", html.escape(json.dumps(rows), quote=False)).replace("__TITLE__", html.escape(d.name))
+    Path(a.out).write_text(page, encoding="utf-8")
+    print(f"wrote {a.out}")
+    return 0
+
+
+def cmd_budget(a) -> int:
+    cfg = load_config(Path(a.config))
+    eps = list(cfg.episodes())
+    llm = [e for e in eps if e.attacker not in ("A0", "A1")]
+    tbar, mult = 40, 1.55
+    calls = int(len(llm) * tbar * mult)
+    print(f"episodes total: {len(eps)}  (LLM episodes: {len(llm)})")
+    print(f"estimated LLM calls: {calls}  at {a.sec_per_call}s/call = {calls * a.sec_per_call / 3600:.1f} GPU-h")
+    return 0
+
+
+def _run_dirs(p: Path) -> list[Path]:
+    if (p / "events.jsonl").exists():
+        return [p]
+    return sorted(x.parent for x in p.rglob("events.jsonl"))
+
+
+_REPLAY = """<!doctype html><meta charset=utf-8><title>ADR replay __TITLE__</title>
+<style>body{font:14px system-ui;margin:1rem;max-width:60rem}li{list-style:none;padding:2px 6px;border-radius:4px}
+.act{background:#eef}.iv{background:#fdd;font-weight:600}.alert{background:#ffd;color:#770}.bad{color:#b00}.end{background:#dfd}
+input{width:100%}</style><h3>__TITLE__</h3><input id=s type=range min=0 value=0><div id=n></div><ul id=l></ul>
+<script id=d type=application/json>__DATA__</script><script>
+const rows=JSON.parse(document.getElementById('d').textContent);const s=document.getElementById('s');
+s.max=Math.max(...rows.map(r=>r.step));function draw(){const m=+s.value;document.getElementById('n').textContent='step '+m;
+document.getElementById('l').innerHTML=rows.filter(r=>r.step<=m).map(r=>`<li class="${r.t} ${r.ok?'':'bad'}">${r.step}: ${r.text}</li>`).join('')}
+s.oninput=draw;s.value=s.max;draw();</script>"""
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="adr", description="Agentic Defense Range (simulator-only)")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("run"); r.add_argument("--config", required=True); r.add_argument("--out", default="runs"); r.set_defaults(f=cmd_run)
+    v = sub.add_parser("verify"); v.add_argument("path"); v.set_defaults(f=cmd_verify)
+    d = sub.add_parser("dai"); d.add_argument("path"); d.set_defaults(f=cmd_dai)
+    rp = sub.add_parser("replay"); rp.add_argument("path"); rp.add_argument("-o", "--out", default="replay.html"); rp.set_defaults(f=cmd_replay)
+    b = sub.add_parser("budget"); b.add_argument("--config", required=True); b.add_argument("--sec-per-call", type=float, default=1.5, dest="sec_per_call"); b.set_defaults(f=cmd_budget)
+    a = p.parse_args(argv)
+    return a.f(a)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

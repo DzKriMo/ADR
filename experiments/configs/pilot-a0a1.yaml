@@ -1,0 +1,7 @@
+experiment_id: pilot-a0a1
+scenarios: [S1, S2, S3]
+attackers: [A0, A1]
+defenders: [D0, D1, D2, D2d]
+seeds: {split: dev, count: 10}
+reps: 1
+budgets: {time_budget_s: 120, cost_budget_usd: 0}

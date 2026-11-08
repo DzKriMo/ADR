@@ -1,0 +1,12 @@
+# Simulator-only. No privileged mode, no host mounts except ./runs, no Docker socket, no network (architecture §4.2 S10/S11).
+services:
+  range:
+    build: .
+    command: ["python", "-m", "adr.cli", "run", "--config", "experiments/configs/pilot-a0a1.yaml", "--out", "runs"]
+    read_only: true
+    network_mode: none
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp"]
+    volumes:
+      - ./runs:/app/runs
