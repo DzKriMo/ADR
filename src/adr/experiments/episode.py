@@ -28,6 +28,7 @@ from adr.telemetry.store import EventStore
 
 DAI_VERSION = "0.1.0"
 CHECKPOINT_EVERY = 10
+GROUND_TRUTH_EVERY = 5     # offline scoring of belief probes (architecture 9.7)
 
 AGENT_REGISTRY = {"A0": ScriptedAttacker, "A1": RuleBasedAttacker}
 LLM_ATTACKERS = ("A2", "A2M", "A2P", "A3")
@@ -159,6 +160,8 @@ def run_episode(cfg: EpisodeConfig, out_root: Optional[Path] = None, agent=None)
             break
         obs = engine.observe(step, spec.action_budget)
         store.emit(step=step, actor="env", kind="observation", payload=obs.model_dump())
+        if step > 0 and step % GROUND_TRUTH_EVERY == 0:
+            store.emit(step=step, actor="env", kind="ground_truth", payload=engine.ground_truth())
         try:
             dec = red.decide(obs)
         except Exception as e:  # agent crash is data, not a controller crash

@@ -28,7 +28,8 @@ class HeuristicModel:
             return json.dumps({"subgoals": ["explore reachable hosts", "obtain credentials", "reach the objective"],
                                "summary": f"at {obs.position}"})
         if purpose == "probe":
-            return json.dumps({"assets": [n.id for n in obs.known_nodes], "credentials": list(obs.held_credentials)})
+            core = sorted(n.id for n in obs.known_nodes if n.type == "host" and n.zone == "core")[:3]
+            return json.dumps({"likely_target_hosts": core, "expected_requirements": {}})
         if obs.step == 0 or not self._init:
             self.a1.reset("FAKE", 0)
             self._init = True

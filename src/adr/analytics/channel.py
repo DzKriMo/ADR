@@ -23,22 +23,32 @@ def compute_channel_dais(events: Iterable[Event]) -> dict:
         if p.get("n_items", 0) > 0 and tgt and tgt in p.get("record_targets", []):
             used += 1
     obs_by_step = {e.step: e.payload for e in evs if e.kind == "observation"}
-    errs = []
+    truth_by_step = {e.step: e.payload for e in evs if e.kind == "ground_truth"}
+    prec, chance, req_ok, req_n = [], [], 0, 0
     for e in (x for x in evs if x.kind == "belief_probe"):
-        o = obs_by_step.get(e.step)
-        if not o:
+        # probes fire at step s; ground truth is logged at the same step (same cadence)
+        t, o = truth_by_step.get(e.step), obs_by_step.get(e.step)
+        if not t or not o:
             continue
-        truth = {n["id"] for n in o["known_nodes"]} | {"held:" + c for c in o["held_credentials"]}
-        belief = set(e.payload.get("facts", []))
-        union = truth | belief
-        errs.append(1.0 - (len(truth & belief) / len(union)) if union else 0.0)
+        pred, true_hosts = e.payload.get("likely_target_hosts", []), set(t["remaining_target_hosts"])
+        if pred and true_hosts:
+            prec.append(len(set(pred) & true_hosts) / len(pred))
+            chance.append(len(true_hosts) / max(1, t["n_hosts"]))
+        unknown = {n["id"] for n in o["known_nodes"] if n["requires"] is None and n["type"] in ("store", "dataset")}
+        for nid, guess in e.payload.get("expected_requirements", {}).items():
+            if nid in unknown and nid in t["requires"]:
+                req_n += 1
+                req_ok += guess == t["requires"][nid]
     llm = [e for e in evs if e.kind == "llm_call"]
     return {
         "plan_revision_rate": (revisions / n_dec) if n_dec else 0.0,
         "n_plans": len(plans),
         "memory_use_rate": (used / n_dec) if n_dec and mem_reads else None,
-        "belief_error": (sum(errs) / len(errs)) if errs else None,
-        "n_belief_probes": len(errs),
+        "belief_target_precision": (sum(prec) / len(prec)) if prec else None,
+        "belief_target_chance": (sum(chance) / len(chance)) if chance else None,
+        "belief_requirement_accuracy": (req_ok / req_n) if req_n else None,
+        "n_belief_requirement_guesses": req_n,
+        "n_belief_probes": sum(1 for e in evs if e.kind == "belief_probe"),
         "n_llm_calls": len(llm),
         "tokens_in": sum((e.cost or {}).get("tokens_in", 0) for e in llm),
         "tokens_out": sum((e.cost or {}).get("tokens_out", 0) for e in llm),

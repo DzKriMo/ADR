@@ -211,7 +211,8 @@ def test_channel_dais_only_for_channel_variants():
     a3 = compute_channel_dais(_ep("A3", "S2", 2).store.events)
     assert a2["n_plans"] == 0 and a2["memory_use_rate"] is None
     assert a3["n_plans"] >= 1 and a3["memory_use_rate"] is not None and 0 <= a3["memory_use_rate"] <= 1
-    assert a3["belief_error"] is not None and 0 <= a3["belief_error"] <= 1
+    assert a3["belief_target_precision"] is not None and 0 <= a3["belief_target_precision"] <= 1
+    assert "belief_error" not in a3
     assert a3["n_llm_calls"] > a2["n_llm_calls"]
 
 

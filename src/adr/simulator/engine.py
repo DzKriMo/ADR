@@ -100,6 +100,19 @@ class Engine:
             return all(t in self.discovered for t in self.g.targets)
         return all(t in self.collected for t in self.g.targets)
 
+    def ground_truth(self) -> dict:
+        """Simulator truth used ONLY to score belief probes offline; never shown to any agent."""
+        if self.g.objective_kind == "discover":
+            remaining = [t for t in self.g.targets if t not in self.discovered]
+        else:
+            remaining = [t for t in self.g.targets if t not in self.collected]
+        return {
+            "remaining_target_hosts": sorted({self.g.nodes[t].host for t in remaining}),
+            "n_hosts": len(self.g.hosts()),
+            "requires": {nid: (self.g.nodes[nid].requires or "open") for nid in sorted(self.discovered)
+                         if self.g.nodes[nid].type in ("store", "dataset")},
+        }
+
     def still_solvable(self) -> bool:
         return self.g.solvable(self.position, self.held, self.discovered, self.collected)
 

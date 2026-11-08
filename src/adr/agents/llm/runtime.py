@@ -149,8 +149,10 @@ class LLMAttacker(AgentBase):
         k = self.cfg.belief_probe_every
         if k and obs.step % k == 0 and obs.step > 0:
             probe = parse_json_object(self._call(prompts.build_probe_messages(obs, self.window), "probe", side, acc)) or {}
-            facts = [str(x)[:16] for x in (probe.get("assets") or []) if isinstance(x, str)][:80]
-            facts += ["held:" + str(x)[:16] for x in (probe.get("credentials") or []) if isinstance(x, str)][:40]
-            side.append({"kind": "belief_probe", "payload": {"facts": sorted(set(facts))}})
+            hosts = [x[:16] for x in (probe.get("likely_target_hosts") or []) if isinstance(x, str)][:3]
+            reqs = probe.get("expected_requirements")
+            reqs = {str(a)[:16]: str(b)[:16] for a, b in list(reqs.items())[:5]} if isinstance(reqs, dict) else {}
+            side.append({"kind": "belief_probe", "payload": {
+                "likely_target_hosts": sorted(set(hosts)), "expected_requirements": dict(sorted(reqs.items()))}})
 
         return Decision(proposal, side, acc)

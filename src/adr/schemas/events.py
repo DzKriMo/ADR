@@ -13,7 +13,7 @@ NONHASHED = ("latency_ms", "cost", "chain")
 EventKind = Literal[
     "episode_start", "observation", "plan", "memory_op", "belief_probe", "llm_call",
     "action_proposed", "action_accepted", "action_rejected", "action_result",
-    "alert", "blue_decision", "intervention", "state_checkpoint", "episode_end",
+    "alert", "blue_decision", "intervention", "state_checkpoint", "ground_truth", "episode_end",
 ]
 
 
