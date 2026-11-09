@@ -39,3 +39,21 @@ Update 2026-11-09 (later): the memory/planning niche was re-searched with looser
 |---|---|---|
 | 2509.14289 | Huang et al., Evaluating Key Functional Properties of LLM Architectures in Penetration Testing (EMNLP 2025) | **closest prior art**: memory/planning augmentations of LLM pentest agents |
 | 2604.05719 | Peng et al., Hackers or Hallucinators? SoK of LLM auto-pentest | taxonomy incl. agent memory/plan |
+
+### Added 2026-11-10 (novelty sweep; abstracts only, see docs/novelty-and-publication-plan.md)
+| arXiv id | Paper | Cluster |
+|---|---|---|
+| 2606.21037 | Honeyquest for LLMs: Rethinking Cyber Deception for AI Attackers | deception vs AI attackers |
+| 2609.08093 | LLM-Based Penetration Testing in the Presence of Honeypots | deception |
+| 2611.07611 | A Gingerbread House for LLM Agents (source-planned honeypots, shadow routing) | deception |
+| 2606.20470 | Analyzing Defensive Misdirection Against Model-Guided Automated Attacks (ACSAC 2026) | deception |
+| 2410.13919 | LLM Agent Honeypot: Monitoring AI Hacking Agents in the Wild | detecting AI agents |
+| 2605.01247 | FP-Agent: Fingerprinting AI Browsing Agents | detecting AI agents |
+| 2606.20910 | Whose Agent Are You? Fingerprinting and Attribution of Autonomous Web Agents | detecting AI agents |
+| 2610.41181 | AgentShield: Fortifying Web Applications Against AI Agents (IEEE S&P 2027) | detecting AI agents |
+| 2606.03811 | AI Agents Enable Adaptive Computer Worms | AI-driven malware |
+| 2605.16205 | Context, Reasoning, and Hierarchy: Compound LLM Agent Design in an Adversarial POMDP | architecture ablation |
+| 2610.00557 | No One Architecture Fits All: Hierarchical Red Team Agents Across Environments | architecture comparison |
+| 2605.16233 | FORGE: Self-Evolving Agent Memory With No Weight Updates | agent memory |
+| 2410.20911 | Hacking Back the AI-Hacker: Prompt Injection as a Defense Against LLM-driven Cyberattacks | defence vs AI attackers |
+| 2410.15396 | The Best Defense is a Good Offense: Countering LLM-Powered Cyberattacks | defence vs AI attackers |
