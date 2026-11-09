@@ -30,4 +30,12 @@ Read each before citing; check overlap with this project's novelty claim.
 | 2606.07158 | Synthetic APTs: the Collapse of TTP-Based Attribution | behavioural fingerprinting of AI-driven adversaries: relevant to DAI detection (same group as [8]) |
 | 2602.02595 | To Defend Against Cyber Attacks, We Must Teach AI Agents to Hack | position paper |
 
-Search limits: arXiv only; the "memory/planning ablation for LLM pentest agents" query returned zero hits (arXiv ANDs all terms), so that niche is **not yet checked**. CybORG/CAGE challenges, ACM/IEEE/USENIX venues and Google Scholar were not searched.
+Update 2026-11-09 (later): the memory/planning niche was re-searched with looser keywords and **prior art exists**: Huang et al., EMNLP 2025, arXiv:2509.14289 ablates Global Context Memory and Adaptive Planning for LLM pentest agents; Peng et al. arXiv:2604.05719 is an SoK covering agent plan/memory. See `docs/related-work.md` for positioning. Search limits: arXiv only, abstracts only. CybORG/CAGE challenges, ACM/IEEE/USENIX venues and Google Scholar were not searched.
+
+
+### Prior art found while re-searching the memory/planning niche
+
+| arXiv id | Paper | Relevance |
+|---|---|---|
+| 2509.14289 | Huang et al., Evaluating Key Functional Properties of LLM Architectures in Penetration Testing (EMNLP 2025) | **closest prior art**: memory/planning augmentations of LLM pentest agents |
+| 2604.05719 | Peng et al., Hackers or Hallucinators? SoK of LLM auto-pentest | taxonomy incl. agent memory/plan |
