@@ -11,10 +11,23 @@ Every reference must be resolved by hand before submission (architecture §19, d
 | 4 | Deng et al., PentestGPT, arXiv:2308.06782 | arxiv.org/abs/2308.06782 | no | | |
 | 5 | Zhang et al., Cybench, arXiv:2408.08926 | arxiv.org/abs/2408.08926 | no | | |
 | 6 | Gioacchini et al., AutoPenBench, arXiv:2410.03225 | arxiv.org/abs/2410.03225 | no | | |
-| 7 | Liu et al., AgentCyberRange, arXiv:2606.14295 | arxiv.org/abs/2606.14295 | no | | recent id - verify it exists and matches |
-| 8 | Mayoral-Vilches et al., Dynamic Cyber Ranges, arXiv:2604.24184 | arxiv.org/abs/2604.24184 | no | | recent id - verify |
+| 7 | Liu et al., AgentCyberRange, arXiv:2606.14295 | arxiv.org/abs/2606.14295 | **yes** | 2026-11-09 | arXiv v2 (12/16 Jun 2026); title, authors and claims match the proposal |
+| 8 | Mayoral-Vilches et al., Dynamic Cyber Ranges, arXiv:2604.24184 | arxiv.org/abs/2604.24184 | **yes** | 2026-11-09 | arXiv v1 (27 Apr 2026); LLM defender agents reduce attacker success to 0-55%; matches the proposal |
 | 9 | Google TIG, AI Threat Tracker | cloud.google.com/blog/topics/threat-intelligence/threat-actor-usage-of-ai-tools/ | no | | check PROMPTFLUX/STEAL/LOCK claims |
-| 10 | Cisco Talos, The Closed Quorum | blog.talosintelligence.com/the-closed-quorum-inside-the-first-reported-autonomous-ai-c2-implant/ | no | | verify existence and the "non-functional build" claim |
+| 10 | Cisco Talos, The Closed Quorum | blog.talosintelligence.com/the-closed-quorum-inside-the-first-reported-autonomous-ai-c2-implant/ | **partly** | 2026-11-09 | Post exists (22 Sep 2026, Ryan Fetterman) and says in-the-wild deployment is unconfirmed. The proposal's "non-functional build" and "multiple commercial LLMs" claims were NOT checked: read the full post |
 | 11 | NIST AI 600-1 | nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf | no | | |
 | 12 | MITRE ATT&CK | attack.mitre.org | no | | |
 | 13 | ACM Artifact Review and Badging v1.1 | acm.org/publications/policies/artifact-review-and-badging-current | no | | |
+
+## Candidate additions found on 2026-11-09 (arXiv keyword search only; abstracts skimmed, NOT read in full)
+Read each before citing; check overlap with this project's novelty claim.
+
+| arXiv id | Title | Why it matters |
+|---|---|---|
+| 2609.16563 | The MAL Simulator: Cyber Operations Simulation based on Attack & Defense Graphs | closest to the ADR simulator (attack/defence graphs): compare |
+| 2609.11852 | BlueSTAR: Tiered Agentic Architecture for Autonomous Cyber Defense | autonomous blue-team agents (D2 comparison / stretch) |
+| 2610.00590 | Towards Hierarchical Cyber Defense with LLMs: From Planning to Execution | LLM defender planning |
+| 2606.07158 | Synthetic APTs: the Collapse of TTP-Based Attribution | behavioural fingerprinting of AI-driven adversaries: relevant to DAI detection (same group as [8]) |
+| 2602.02595 | To Defend Against Cyber Attacks, We Must Teach AI Agents to Hack | position paper |
+
+Search limits: arXiv only; the "memory/planning ablation for LLM pentest agents" query returned zero hits (arXiv ANDs all terms), so that niche is **not yet checked**. CybORG/CAGE challenges, ACM/IEEE/USENIX venues and Google Scholar were not searched.

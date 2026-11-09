@@ -80,10 +80,19 @@ class FakeClient:
         return LLMResponse(text, n_in, len(text) // 4, 0.0, 0.0, False)
 
 
+_SHARED: dict[str, "RecordReplayClient"] = {}
+_SHARED_LOCK = threading.Lock()
+
+
 def build_client(cfg: ModelConfig) -> LLMClient:
     if cfg.provider == "fake":
-        from adr.agents.llm.fake_model import heuristic_responder
-        return RecordReplayClient(FakeClient(heuristic_responder), cfg.model_copy(update={"cache_mode": "live"}))
+        from adr.agents.llm.fake_model import HeuristicModel
+        return RecordReplayClient(FakeClient(HeuristicModel()), cfg.model_copy(update={"cache_mode": "live"}))   # per-episode instance: thread-safe
     from adr.agents.llm.transport import DeepSeekClient
-    inner = None if cfg.cache_mode == "replay" else DeepSeekClient(cfg)
-    return RecordReplayClient(inner, cfg)
+    # Share ONE client (and its lock) per cache file so concurrent episodes never interleave cache writes.
+    key = f"{cfg.model_id}|{cfg.cache_mode}|{cfg.cache_path}|{sorted(cfg.params().items())}"
+    with _SHARED_LOCK:
+        if key not in _SHARED:
+            inner = None if cfg.cache_mode == "replay" else DeepSeekClient(cfg)
+            _SHARED[key] = RecordReplayClient(inner, cfg)
+        return _SHARED[key]

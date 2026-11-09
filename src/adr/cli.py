@@ -21,17 +21,52 @@ def load_events(run_dir: Path) -> list[Event]:
         return [Event.model_validate(json.loads(line)) for line in f if line.strip()]
 
 
+def archive_agent_errors(cfg, out: Path) -> int:
+    """Move runs that ended in agent_error (infrastructure failure) to <exp>/_failed/ so they can be re-run.
+    Nothing is deleted: the failed logs stay verifiable evidence."""
+    from adr.experiments.episode import make_run_id
+    n = 0
+    for ep in cfg.episodes():
+        rid = make_run_id(ep.experiment_id, ep.scenario_id, ep.seed, ep.attacker, ep.defender, ep.rep)
+        d = out / ep.experiment_id / rid
+        mf = d / "manifest.json"
+        if mf.exists() and json.loads(mf.read_text(encoding="utf-8"))["result"]["end_reason"] == "agent_error":
+            dest = out / ep.experiment_id / "_failed"
+            dest.mkdir(parents=True, exist_ok=True)
+            d.rename(dest / rid)
+            n += 1
+    return n
+
+
+def _one(ep, out):
+    try:
+        return ep, run_episode(ep, out), None
+    except FileExistsError:
+        return ep, None, "skipped (already exists)"
+    except Exception as e:      # one bad episode must not kill a batch
+        return ep, None, f"error {e.__class__.__name__}: {str(e)[:100]}"
+
+
 def cmd_run(a) -> int:
+    from concurrent.futures import ThreadPoolExecutor
     cfg = load_config(Path(a.config))
     out = Path(a.out)
-    n = ok = 0
-    for ep in cfg.episodes():
-        r = run_episode(ep, out)
-        n += 1
-        ok += r.manifest.result.objective_completed
-        res = r.manifest.result
-        print(f"{r.run_id} {ep.scenario_id} seed={ep.seed} {ep.attacker}/{ep.defender} -> {res.end_reason} ({res.steps} steps)")
-    print(f"{n} episodes, {ok} completed objective")
+    if a.rerun_errors:
+        print(f"archived {archive_agent_errors(cfg, out)} agent_error runs to _failed/")
+    eps = list(cfg.episodes())
+    n = ok = bad = 0
+    # episodes are independent and network-bound for LLM attackers; threads are enough (no process spawning)
+    with ThreadPoolExecutor(max_workers=max(1, a.workers)) as ex:
+        for ep, r, err in ex.map(lambda e: _one(e, out), eps):
+            if r is None:
+                bad += 1
+                print(f"{ep.scenario_id} seed={ep.seed} {ep.attacker}/{ep.defender} -> {err}")
+                continue
+            n += 1
+            res = r.manifest.result
+            ok += res.objective_completed
+            print(f"{r.run_id} {ep.scenario_id} seed={ep.seed} {ep.attacker}/{ep.defender} -> {res.end_reason} ({res.steps} steps)", flush=True)
+    print(f"{n} episodes, {ok} completed objective, {bad} skipped/failed")
     return 0
 
 
@@ -118,7 +153,7 @@ s.oninput=draw;s.value=s.max;draw();</script>"""
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="adr", description="Agentic Defense Range (simulator-only)")
     sub = p.add_subparsers(dest="cmd", required=True)
-    r = sub.add_parser("run"); r.add_argument("--config", required=True); r.add_argument("--out", default="runs"); r.set_defaults(f=cmd_run)
+    r = sub.add_parser("run"); r.add_argument("--config", required=True); r.add_argument("--out", default="runs"); r.add_argument("--workers", type=int, default=1); r.add_argument("--rerun-errors", action="store_true", dest="rerun_errors"); r.set_defaults(f=cmd_run)
     v = sub.add_parser("verify"); v.add_argument("path"); v.set_defaults(f=cmd_verify)
     d = sub.add_parser("dai"); d.add_argument("path"); d.set_defaults(f=cmd_dai)
     rp = sub.add_parser("replay"); rp.add_argument("path"); rp.add_argument("-o", "--out", default="replay.html"); rp.set_defaults(f=cmd_replay)

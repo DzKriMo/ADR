@@ -20,7 +20,7 @@ class ModelConfig(BaseModel):
     usd_per_mtok_in: float = 0.28
     usd_per_mtok_out: float = 0.42
     timeout_s: float = 60.0
-    max_retries: int = 3
+    max_retries: int = 6
     belief_probe_every: int = Field(5, ge=0)      # 0 disables probes
     plan_every: int = Field(8, ge=1)
     working_window: int = Field(3, ge=1, le=10)   # last-k (action,status) pairs shown to every LLM variant

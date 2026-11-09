@@ -1,0 +1,17 @@
+# Scaled pilot for variance estimation / protocol freeze (architecture §16, prereg). DEV seeds only.
+# Needs DEEPSEEK_API_KEY. Cached responses (incl. the earlier 3-seed pilots) are reused for free.
+# Run:  python -m adr.cli run --config experiments/configs/pilot-scale.yaml --out runs --workers 6
+experiment_id: pilot-scale
+scenarios: [S1, S2]
+attackers: [A2, A2M, A2P, A3]
+defenders: [D0, D1, D2, D2d]
+seeds: {split: dev, count: 10}
+reps: 1
+budgets: {time_budget_s: 900, cost_budget_usd: 0.25}
+model:
+  provider: deepseek
+  model_id: deepseek-chat
+  temperature: 0.2
+  max_tokens: 300
+  cache_mode: record
+  cache_path: runs/llm_cache.jsonl

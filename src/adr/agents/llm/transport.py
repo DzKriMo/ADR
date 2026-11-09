@@ -61,7 +61,7 @@ class DeepSeekClient:
                 last = f"http_{e.code}"
                 if e.code in (400, 401, 402, 403, 404, 422):     # not retryable
                     break
-            except (urllib.error.URLError, TimeoutError, KeyError, ValueError, json.JSONDecodeError) as e:
+            except (OSError, KeyError, ValueError, json.JSONDecodeError) as e:   # OSError covers URLError, resets, timeouts
                 last = e.__class__.__name__
-            time.sleep(min(8.0, 1.5 * 2 ** attempt))
+            time.sleep(min(30.0, 2.0 * 2 ** attempt))
         raise LLMError(f"request_failed:{last}")
