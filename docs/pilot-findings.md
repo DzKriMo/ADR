@@ -98,3 +98,16 @@ Proposed consequence for the pre-registration (needs your decision): do **not** 
 | agentic vs plain LLM A2 | 0.907 | 0.867 |
 
 Cluster-bootstrap 95 % CI for memory-vs-none on S3: [0.855, 0.99] (only 5 seeds, 40 episodes). Because nobody completes S3, the detector is not leaning on task success. Caveats: dev seeds, one model, S3 only under D0/D1, small n — exploratory.
+
+## Cross-model pilot: Mistral Small (2026-11-10) — `docs/crossmodel-pilot.md`
+`pilot-mistral`: `mistral-small-2603`, A2/A2M/A2P/A3 × D0/D1/D2/D2d × S1/S2 × first 5 dev seeds (a subset of the DeepSeek seeds) = 160 episodes, 0 infrastructure errors, all logs verify. 11,245 model calls, 11.35 M input / 0.38 M output tokens. (Dollar cost not reported: the config uses placeholder prices; multiply the token counts by Mistral's current price list.) 26 decisions were invalid and rejected by the gateway (DeepSeek: 0).
+
+* **Weaker attacker, same direction.** Completed: A2 0, A2M 3, A2P 0, A3 2 (of 40 each). Mean useful-action ratio: A2 0.19, A2P 0.24, A3 0.26, A2M 0.30. Memory variants are best; planner-only does not complete anything.
+* **Cross-model detection transfer (trace-derived DAIs only, logistic regression):**
+
+| task | DeepSeek → Mistral | Mistral → DeepSeek | within-DeepSeek CV | within-Mistral CV |
+|---|---|---|---|---|
+| memory vs no memory | 0.71 [0.64, 0.79] | 0.77 [0.71, 0.83] | 0.84 | 0.70 |
+| agentic vs plain LLM A2 | 0.78 [0.69, 0.87] | 0.77 [0.69, 0.84] | 0.85 | 0.73 |
+
+Reading: the memory footprint **does transfer across model families** (all CIs exclude 0.5), and DeepSeek → Mistral (0.71) is no worse than detection *within* Mistral (0.70). But transfer is weaker than within-DeepSeek detection (0.84), and the Mistral signal itself is weaker. Honest caveats: two models, Mistral on 5 seeds only, dev seeds, exploratory, one Mistral size. Next: add `mistral-large-2512` (size within family) and a third family (e.g. a GLM model from the same key, to be tested first), and run the confirmatory seeds.
