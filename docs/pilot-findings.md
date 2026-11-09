@@ -85,3 +85,16 @@ Proposed consequence for the pre-registration (needs your decision): do **not** 
 
 ## Defender solvability guard — added 2026-11-10
 `defender_guard: true` (experiment config) makes the controller veto any intervention that would make the objective unreachable (evaluated on a private copy of the state); the policy's budget/cooldown/bookkeeping are refunded and the veto is logged (`blue_decision.vetoed`). Off by default so the pilot remains reproducible. With the guard on, **no** episode ends `blocked_unwinnable` for D1/D2/D2d over 12 seeds × S1–S3 (tests in `tests/blue/test_guard.py`). The supervisor's decision (report, decision 1) is now a config switch, not a rewrite.
+
+## S3 pilot and held-out-scenario detection — added 2026-11-10
+`pilot-s3`: S3 (multi-stage collection) × A2/A2M/A2P/A3 × D0/D1 × 5 dev seeds = 40 episodes, 0 errors, USD 1.88, all logs verify.
+* **Completion is at the floor: 0/40.** 33 episodes exhausted the 150-action budget, 7 ended `blocked_unwinnable` (D1). S3 is too hard for this model at this budget, so completion cannot be used to compare variants on S3; decide whether to raise the budget, shorten the credential chains, or keep S3 purely as a "hard held-out" scenario.
+* **Memory still shows in progress:** mean useful-action ratio A2 0.10, A2P 0.16, A2M 0.27, A3 0.27.
+* **Held-out-scenario detection (the test the proposal promised):** train on S1+S2, test on S3 (never seen in training), logistic regression, trace-derived DAIs only:
+
+| task | train S1+S2 (all defenders) → S3 | train S1+S2 (D0, D1 only) → S3 |
+|---|---|---|
+| memory vs no memory | **0.915** | 0.875 |
+| agentic vs plain LLM A2 | 0.907 | 0.867 |
+
+Cluster-bootstrap 95 % CI for memory-vs-none on S3: [0.855, 0.99] (only 5 seeds, 40 episodes). Because nobody completes S3, the detector is not leaning on task success. Caveats: dev seeds, one model, S3 only under D0/D1, small n — exploratory.
