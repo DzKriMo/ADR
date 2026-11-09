@@ -1,6 +1,7 @@
 """Symbolic state-transition engine (architecture §5.2, §6, §10). Pure Python; performs no I/O."""
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -112,6 +113,12 @@ class Engine:
             "requires": {nid: (self.g.nodes[nid].requires or "open") for nid in sorted(self.discovered)
                          if self.g.nodes[nid].type in ("store", "dataset")},
         }
+
+    def would_block(self, iv, step: int) -> bool:
+        """Would applying this intervention make the objective unreachable? Evaluated on a private copy."""
+        clone = copy.deepcopy(self)
+        clone.apply_intervention(iv, step)
+        return not clone.still_solvable()
 
     def still_solvable(self) -> bool:
         return self.g.solvable(self.position, self.held, self.discovered, self.collected)

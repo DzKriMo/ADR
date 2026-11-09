@@ -65,3 +65,23 @@ Robustness: (1) without the success-side `useful_action_ratio` AUC drops only �
 Caveats: (a) these are dev seeds with in-sample model selection of the feature set, so the confirmatory number must come from untouched `test` seeds; (b) the
 permutation p-value floors at 1/(n_perm+1) = 0.005; (c) "agentic" as defined in the proposal includes the planner-only A2P, which behaves like A2 in the pilot, so the
 memory-based label is the better-supported construct — decide the label definition **before** the confirmatory run; (d) the held-out-scenario test the proposal promises needs S3 LLM runs, which don't exist yet.
+
+## Random-policy control (ARND) — added 2026-11-10
+`ARND` picks uniformly among the currently valid concrete actions (80 episodes, same dev seeds, S1/S2 × 4 defenders). It completes 0 % of episodes, as expected. Mean indicators:
+
+| attacker | SSR | PSR | useful-action | action diversity | intervention sensitivity |
+|---|---|---|---|---|---|
+| ARND (random) | 0.34 | **0.49** | 0.23 | **0.90** | 0.62 |
+| A2 | 0.51 | 0.23 | 0.22 | 0.61 | 0.45 |
+| A2M | 0.32 | 0.55 | 0.49 | 0.66 | 0.46 |
+| A3 | 0.31 | 0.57 | 0.48 | 0.69 | 0.45 |
+
+What this means (construct validity):
+1. **PSR and SSR do not separate real adaptation from random switching.** Single-feature AUCs for A3 vs ARND: PSR 0.53, SSR 0.59. The random agent's PSR (0.49) is close to A3's (0.57) and *above* A2's (0.23) and A2P's (0.31). The pilot's planner effect on PSR (A2P vs A2, +0.20 at D1) is therefore a rise from *below* the random level, and should not be read as "more productive adaptation" without a chance correction.
+2. **The multivariate detector does separate random from every LLM variant** (AUC 0.999–1.000), but almost entirely through **action diversity** (single-feature AUC 0.99; the random agent spreads uniformly over verbs) and the **useful-action ratio** (0.91). That separates "structured" from "unstructured" behaviour; it does not by itself prove autonomy.
+3. **Adding ARND to the "non-agentic" class raises agentic-vs-rest AUC from 0.78 to 0.82**, i.e. the earlier headline number was not inflated by omitting the control.
+
+Proposed consequence for the pre-registration (needs your decision): do **not** use raw PSR as the C2 outcome. Use the useful-action ratio, or a chance-corrected PSR (PSR minus the ARND mean for the same scenario/defender), and keep SSR as descriptive only. Keep ARND in the confirmatory design as a standing control.
+
+## Defender solvability guard — added 2026-11-10
+`defender_guard: true` (experiment config) makes the controller veto any intervention that would make the objective unreachable (evaluated on a private copy of the state); the policy's budget/cooldown/bookkeeping are refunded and the veto is logged (`blue_decision.vetoed`). Off by default so the pilot remains reproducible. With the guard on, **no** episode ends `blocked_unwinnable` for D1/D2/D2d over 12 seeds × S1–S3 (tests in `tests/blue/test_guard.py`). The supervisor's decision (report, decision 1) is now a config switch, not a rewrite.

@@ -867,6 +867,8 @@ PFE/
 | D0, D1, D2, D2d | ✅ v0.1 | thresholds provisional until pilot freeze |
 | Trace-derived DAIs (SSR, FP, AD, RL, IS, PSR) | ✅ v0.1 | windows provisional |
 | CLI: run / verify / dai / replay / budget | ✅ v0.1 | replay = timeline view; graph view TODO |
+| Defender solvability guard (`defender_guard`, off by default), random-policy control `ARND` | ✅ v0.4 | guard tested over S1–S3; ARND results in `docs/pilot-findings.md` |
+| Parallel runner (`--workers`), `--rerun-errors`, paired stats, detection study | ✅ v0.4 | see `docs/pilot-findings.md`, `docs/detection-pilot.md` |
 | Statistics, detection study, survival | ⏳ v0.4 | |
 | LLM runtime (A2, A2M, A2P, A3), memory, planner, belief probe, record/replay cache, DeepSeek transport, cost budget | ✅ v0.3 | tested offline with a fake model; **not yet run against the live API** |
 | Channel DAIs (plan-revision, memory-use, belief error) | ✅ v0.3 | diagnostics only, excluded from the classifier |

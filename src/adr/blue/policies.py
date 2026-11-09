@@ -61,9 +61,27 @@ class BluePolicy:
 
     def _commit(self, step: int, d: BlueDecision) -> BlueDecision:
         if d.intervention is not None:
+            self._prev_last = self.last_step
             self.used += 1
             self.last_step = step
         return d
+
+    def veto(self, d: BlueDecision) -> None:
+        """The controller refused this intervention (solvability guard): undo the policy's bookkeeping for it."""
+        iv = d.intervention
+        if iv is None:
+            return
+        self.used = max(0, self.used - 1)
+        self.last_step = getattr(self, "_prev_last", None)
+        book = {"isolate_host": ("isolated", getattr(iv, "host_id", None)),
+                "revoke_credential": ("revoked", getattr(iv, "credential_id", None)),
+                "escalate_monitoring": ("escalated", getattr(iv, "host_id", None)),
+                "insert_decoy": ("decoyed", getattr(iv, "host_id", None)),
+                "remove_edge": ("cut", (getattr(iv, "src", None), getattr(iv, "dst", None)))}
+        attr, key = book.get(iv.type, (None, None))
+        coll = getattr(self, attr, None) if attr else None
+        if isinstance(coll, set):
+            coll.discard(key)
 
 
 class StaticDefense(BluePolicy):

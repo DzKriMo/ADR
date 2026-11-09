@@ -1,0 +1,7 @@
+# Random-policy control (ARND) on the same dev seeds as pilot-scale. Free (no LLM).
+experiment_id: random-dev
+scenarios: [S1, S2]
+attackers: [ARND]
+defenders: [D0, D1, D2, D2d]
+seeds: {split: dev, count: 10}
+reps: 1

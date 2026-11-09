@@ -13,6 +13,7 @@ from typing import Optional
 
 from adr import SIMULATOR_VERSION
 from adr.agents.base import Decision
+from adr.agents.random_policy import RandomAttacker
 from adr.agents.rule_based import RuleBasedAttacker
 from adr.agents.scripted import ScriptedAttacker
 from adr.blue.policies import BLUE_REGISTRY, NetworkView
@@ -30,7 +31,7 @@ DAI_VERSION = "0.1.0"
 CHECKPOINT_EVERY = 10
 GROUND_TRUTH_EVERY = 5     # offline scoring of belief probes (architecture 9.7)
 
-AGENT_REGISTRY = {"A0": ScriptedAttacker, "A1": RuleBasedAttacker}
+AGENT_REGISTRY = {"A0": ScriptedAttacker, "A1": RuleBasedAttacker, "ARND": RandomAttacker}
 LLM_ATTACKERS = ("A2", "A2M", "A2P", "A3")
 
 
@@ -70,6 +71,7 @@ class EpisodeConfig:
     cost_budget_usd: float = 0.0
     max_consecutive_invalid: int = 5
     enforce_approval: bool = True
+    defender_guard: bool = False     # veto interventions that would make the objective unreachable
     model: Optional[dict] = None
 
 
@@ -132,7 +134,7 @@ def run_episode(cfg: EpisodeConfig, out_root: Optional[Path] = None, agent=None)
         scenario_params=spec.params(), seed=cfg.seed, split=seed_split(cfg.seed),
         simulator_version=SIMULATOR_VERSION, catalogue_version=CATALOGUE_VERSION, catalogue_hash=catalogue_hash(),
         attacker_configuration=red.policy_id, attacker_version=red.version,
-        defender_configuration=blue.policy_id, defender_version=blue.version, defender_params=blue.params(),
+        defender_configuration=blue.policy_id, defender_version=blue.version, defender_params={**blue.params(), "solvability_guard": cfg.defender_guard},
         action_budget=spec.action_budget, step_limit=spec.step_limit, time_budget_s=cfg.time_budget_s,
         cost_budget_usd=cfg.cost_budget_usd, dai_version=DAI_VERSION,
         python_version=sys.version.split()[0], platform=platform.platform(), generator_stats=graph.stats,
@@ -207,11 +209,14 @@ def run_episode(cfg: EpisodeConfig, out_root: Optional[Path] = None, agent=None)
             step += 1
             break
         bd = blue.decide(step, out.alerts)
+        vetoed = bool(bd.intervention is not None and cfg.defender_guard and engine.would_block(bd.intervention, step))
+        if vetoed:
+            blue.veto(bd)
         store.emit(step=step, actor="blue", kind="blue_decision",
                    payload={"trigger": bd.trigger, "score": bd.score,
-                            "chosen": bd.intervention.model_dump() if bd.intervention else None},
+                            "chosen": bd.intervention.model_dump() if bd.intervention else None, "vetoed": vetoed},
                    policy_id=blue.policy_id, policy_version=blue.version)
-        if bd.intervention is not None:
+        if bd.intervention is not None and not vetoed:
             rec = engine.apply_intervention(bd.intervention, step)
             store.emit(step=step, actor="blue", kind="intervention",
                        payload={**bd.intervention.model_dump(), **{k: v for k, v in rec.items() if k != "type"},

@@ -119,7 +119,7 @@ def cmd_replay(a) -> int:
 def cmd_budget(a) -> int:
     cfg = load_config(Path(a.config))
     eps = list(cfg.episodes())
-    llm = [e for e in eps if e.attacker not in ("A0", "A1")]
+    llm = [e for e in eps if e.attacker not in ("A0", "A1", "ARND")]
     tbar, mult = 40, 1.55           # mean steps/episode; calls per step (decide + ~0.25 plan + 0.2 probe + ~0.1 retry)
     calls = int(len(llm) * tbar * mult)
     print(f"episodes total: {len(eps)}  (LLM episodes: {len(llm)})")
