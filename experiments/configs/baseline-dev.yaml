@@ -1,0 +1,7 @@
+# Free (no LLM) baselines on the SAME dev seeds as pilot-scale, for the detection study.
+experiment_id: baseline-dev
+scenarios: [S1, S2]
+attackers: [A0, A1]
+defenders: [D0, D1, D2, D2d]
+seeds: {split: dev, count: 10}
+reps: 1

@@ -48,3 +48,20 @@ defenders, and the model's behaviour before the first intervention is identical 
 | Defender design | decide the solvability-guard question (item 7) first; thresholds stay provisional until then |
 
 Power note: effects of d ≈ 0.5–1.2 need roughly 6–32 independent matched units; the planner and defence-on-completion effects (d ≈ 0.1–0.5) need 30–250+, which this budget probably cannot reach — report them as underpowered rather than null.
+
+## Detection study (C4) on the pilot — `docs/detection-pilot.md`
+Trace-derived DAIs only; grouped 5-fold CV by (scenario, seed) on **dev** seeds (480 episodes: A0/A1 baselines + the 320 LLM episodes); exploratory.
+
+| task | logistic AUC [95% CI] | perm p | note |
+|---|---|---|---|
+| agentic (A2M/A2P/A3) vs rest (A0/A1/A2) | 0.78 [0.74, 0.82] | 0.005 | the rule-based A1 mimics some "adaptive" features |
+| agentic vs plain LLM A2 | 0.85 [0.78, 0.90] | 0.005 | accuracy only ≈ the 0.75 majority baseline: use AUC |
+| memory (A2M/A3) vs no memory (A2/A2P) | 0.84 [0.79, 0.89] | 0.005 | cleanest contrast, matches the pilot's memory effect |
+
+Robustness: (1) without the success-side `useful_action_ratio` AUC drops only ≈ 0.04 (still p = 0.005), so the detector is not just "competence";
+(2) environment-coupled features alone (`steps`, `n_interventions`) give AUC ≈ 0.5, so it is not a length/defender artefact;
+(3) train-on-some-defenders → test-on-others and train-on-one-scenario → test-on-the-other keep AUC 0.75–0.93.
+
+Caveats: (a) these are dev seeds with in-sample model selection of the feature set, so the confirmatory number must come from untouched `test` seeds; (b) the
+permutation p-value floors at 1/(n_perm+1) = 0.005; (c) "agentic" as defined in the proposal includes the planner-only A2P, which behaves like A2 in the pilot, so the
+memory-based label is the better-supported construct — decide the label definition **before** the confirmatory run; (d) the held-out-scenario test the proposal promises needs S3 LLM runs, which don't exist yet.
