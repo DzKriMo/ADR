@@ -1,8 +1,9 @@
 """The ONLY module in ADR that touches the network (architecture §4.2 S10).
 
-* HTTPS only, host allow-listed to the DeepSeek API; anything else raises before a socket is opened.
-* The API key is read from the DEEPSEEK_API_KEY environment variable at call time; it is never stored,
-  logged, put in a manifest, or included in an exception message.
+* HTTPS only, host allow-listed to the configured providers' API hosts (DeepSeek, Mistral); anything else raises
+  before a socket is opened.
+* The API key is read from the provider's environment variable (DEEPSEEK_API_KEY / MISTRAL_API_KEY) at call time;
+  it is never stored, logged, put in a manifest, or included in an exception message.
 * It sends only prompts built from symbolic simulator observations (synthetic identifiers).
 """
 from __future__ import annotations
@@ -17,9 +18,14 @@ from urllib.parse import urlparse
 from adr.agents.llm.client import LLMError, LLMResponse
 from adr.agents.llm.config import ModelConfig
 
-ALLOWED_HOSTS = frozenset({"api.deepseek.com"})
-BASE_URL = "https://api.deepseek.com"
-KEY_ENV = "DEEPSEEK_API_KEY"
+# provider -> (base URL, environment variable holding the key). Both speak the OpenAI-style chat/completions protocol.
+PROVIDERS = {
+    "deepseek": ("https://api.deepseek.com", "DEEPSEEK_API_KEY"),
+    "mistral": ("https://api.mistral.ai/v1", "MISTRAL_API_KEY"),
+}
+ALLOWED_HOSTS = frozenset({"api.deepseek.com", "api.mistral.ai"})
+BASE_URL = PROVIDERS["deepseek"][0]       # backwards compatibility
+KEY_ENV = PROVIDERS["deepseek"][1]
 
 
 def check_url(url: str) -> None:
@@ -28,16 +34,21 @@ def check_url(url: str) -> None:
         raise LLMError("egress_denied")
 
 
-class DeepSeekClient:
-    def __init__(self, cfg: ModelConfig, base_url: str = BASE_URL) -> None:
+class HostedClient:
+    """Chat client for an allow-listed hosted provider (selected by cfg.provider)."""
+
+    def __init__(self, cfg: ModelConfig, base_url: str | None = None) -> None:
+        if cfg.provider not in PROVIDERS:
+            raise LLMError("unknown_provider")
+        default_url, self.key_env = PROVIDERS[cfg.provider]
         self.cfg = cfg
-        self.url = base_url.rstrip("/") + "/chat/completions"
+        self.url = (base_url or default_url).rstrip("/") + "/chat/completions"
         check_url(self.url)
 
     def complete(self, messages: list[dict], *, purpose: str) -> LLMResponse:
-        key = os.environ.get(KEY_ENV, "")
+        key = os.environ.get(self.key_env, "")
         if not key:
-            raise LLMError(f"missing_api_key (set {KEY_ENV})")
+            raise LLMError(f"missing_api_key (set {self.key_env})")
         body = json.dumps({
             "model": self.cfg.model_id, "messages": messages, "stream": False,
             "temperature": self.cfg.temperature, "top_p": self.cfg.top_p,
@@ -65,3 +76,6 @@ class DeepSeekClient:
                 last = e.__class__.__name__
             time.sleep(min(30.0, 2.0 * 2 ** attempt))
         raise LLMError(f"request_failed:{last}")
+
+
+DeepSeekClient = HostedClient   # backwards-compatible alias

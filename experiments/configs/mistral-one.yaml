@@ -1,0 +1,17 @@
+# One paid Mistral episode: connectivity / JSON-validity sanity check. Needs MISTRAL_API_KEY.
+# usd_per_mtok_* are CONSERVATIVE PLACEHOLDERS (not Mistral's price list): replace from the provider's pricing page.
+experiment_id: mistral-one
+scenarios: [S1]
+attackers: [A3]
+defenders: [D0]
+seeds: {split: dev, count: 1}
+budgets: {time_budget_s: 900, cost_budget_usd: 0.50}
+model:
+  provider: mistral
+  model_id: mistral-small-2603
+  temperature: 0.2
+  max_tokens: 300
+  cache_mode: record
+  cache_path: runs/llm_cache.jsonl
+  usd_per_mtok_in: 1.0
+  usd_per_mtok_out: 3.0

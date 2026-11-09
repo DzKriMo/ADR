@@ -187,4 +187,4 @@ def test_network_confined_to_transport():
                 importers.add(f.relative_to(SRC).as_posix())
     assert importers == {"agents/llm/transport.py"}
     src = (SRC / "agents" / "llm" / "transport.py").read_text(encoding="utf-8")
-    assert "os.environ.get(KEY_ENV" in src and "sk-" not in src
+    assert "os.environ.get(self.key_env" in src and "sk-" not in src

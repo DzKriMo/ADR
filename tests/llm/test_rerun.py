@@ -1,3 +1,4 @@
+import pytest
 import json
 
 from adr.agents.llm.client import FakeClient, LLMError
@@ -48,3 +49,33 @@ def test_transport_catches_connection_resets_and_retries(monkeypatch):
     monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
     r = DeepSeekClient(ModelConfig()).complete([{"role": "user", "content": "x"}], purpose="decide")
     assert r.text == "{}" and calls["n"] == 3
+
+
+def test_mistral_provider_uses_its_own_key_host_and_cache_namespace(monkeypatch):
+    import urllib.request
+    from adr.agents.llm.client import request_key
+    from adr.agents.llm.transport import HostedClient
+    monkeypatch.delenv("MISTRAL_API_KEY", raising=False)
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-wrong-provider")
+    cfg = ModelConfig(provider="mistral", model_id="mistral-small-2603")
+    with pytest.raises(LLMError, match="MISTRAL_API_KEY"):          # a DeepSeek key is never sent to Mistral
+        HostedClient(cfg).complete([{"role": "user", "content": "x"}], purpose="decide")
+    seen = {}
+
+    class Resp:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def read(self):
+            return json.dumps({"choices": [{"message": {"content": "{}"}}], "usage": {"prompt_tokens": 3, "completion_tokens": 1}}).encode()
+
+    def fake_urlopen(req, timeout=None):
+        seen["url"], seen["auth"] = req.full_url, req.get_header("Authorization")
+        return Resp()
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setenv("MISTRAL_API_KEY", "m-test")
+    HostedClient(cfg).complete([{"role": "user", "content": "x"}], purpose="decide")
+    assert seen["url"] == "https://api.mistral.ai/v1/chat/completions" and seen["auth"] == "Bearer m-test"
+    m = [{"role": "user", "content": "x"}]
+    assert request_key(cfg, m) != request_key(cfg.model_copy(update={"provider": "deepseek"}), m)   # separate cache namespaces
+    assert request_key(ModelConfig(), m) == request_key(ModelConfig(provider="deepseek"), m)       # DeepSeek keys unchanged

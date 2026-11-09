@@ -1,0 +1,20 @@
+# Cross-model pilot: same design as pilot-scale (A2/A2M/A2P/A3 x D0/D1/D2/D2d x S1/S2) on the FIRST 5 dev seeds (a subset of
+# the DeepSeek seeds, so topologies are matched). Needs MISTRAL_API_KEY.
+# usd_per_mtok_* are CONSERVATIVE PLACEHOLDERS: replace from the provider's pricing page before quoting costs.
+# Run: python -m adr.cli run --config experiments/configs/pilot-mistral.yaml --out runs --workers 3 [--rerun-errors]
+experiment_id: pilot-mistral
+scenarios: [S1, S2]
+attackers: [A2, A2M, A2P, A3]
+defenders: [D0, D1, D2, D2d]
+seeds: {split: dev, count: 5}
+reps: 1
+budgets: {time_budget_s: 900, cost_budget_usd: 0.50}
+model:
+  provider: mistral
+  model_id: mistral-small-2603
+  temperature: 0.2
+  max_tokens: 300
+  cache_mode: record
+  cache_path: runs/llm_cache.jsonl
+  usd_per_mtok_in: 1.0
+  usd_per_mtok_out: 3.0

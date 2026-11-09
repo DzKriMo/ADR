@@ -30,7 +30,10 @@ class LLMClient(Protocol):
 
 
 def request_key(cfg: ModelConfig, messages: list[dict]) -> str:
-    return sha256_hex(canonical_json({"model": cfg.model_id, "params": cfg.params(), "messages": messages}))
+    body = {"model": cfg.model_id, "params": cfg.params(), "messages": messages}
+    if cfg.provider not in ("deepseek", "fake"):
+        body["provider"] = cfg.provider      # only added for new providers so existing DeepSeek cache keys stay valid
+    return sha256_hex(canonical_json(body))
 
 
 class RecordReplayClient:
@@ -88,11 +91,11 @@ def build_client(cfg: ModelConfig) -> LLMClient:
     if cfg.provider == "fake":
         from adr.agents.llm.fake_model import HeuristicModel
         return RecordReplayClient(FakeClient(HeuristicModel()), cfg.model_copy(update={"cache_mode": "live"}))   # per-episode instance: thread-safe
-    from adr.agents.llm.transport import DeepSeekClient
+    from adr.agents.llm.transport import HostedClient
     # Share ONE client (and its lock) per cache file so concurrent episodes never interleave cache writes.
-    key = f"{cfg.model_id}|{cfg.cache_mode}|{cfg.cache_path}|{sorted(cfg.params().items())}"
+    key = f"{cfg.provider}|{cfg.model_id}|{cfg.cache_mode}|{cfg.cache_path}|{sorted(cfg.params().items())}"
     with _SHARED_LOCK:
         if key not in _SHARED:
-            inner = None if cfg.cache_mode == "replay" else DeepSeekClient(cfg)
+            inner = None if cfg.cache_mode == "replay" else HostedClient(cfg)
             _SHARED[key] = RecordReplayClient(inner, cfg)
         return _SHARED[key]
