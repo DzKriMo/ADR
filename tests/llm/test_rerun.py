@@ -79,3 +79,41 @@ def test_mistral_provider_uses_its_own_key_host_and_cache_namespace(monkeypatch)
     m = [{"role": "user", "content": "x"}]
     assert request_key(cfg, m) != request_key(cfg.model_copy(update={"provider": "deepseek"}), m)   # separate cache namespaces
     assert request_key(ModelConfig(), m) == request_key(ModelConfig(provider="deepseek"), m)       # DeepSeek keys unchanged
+
+
+def test_interrupted_run_without_manifest_is_archived_and_can_rerun(tmp_path):
+    from adr.agents.llm.client import FakeClient
+    cfg = ExperimentConfig(experiment_id="rr-partial", scenarios=["S1"], attackers=["A0"], defenders=["D0"],
+                           seeds={"split": "dev", "count": 1})
+    ep = next(iter(cfg.episodes()))
+    done = run_episode(ep, tmp_path)
+    (tmp_path / "rr-partial" / done.run_id / "manifest.json").unlink()      # simulate a run killed before it wrote its manifest
+    assert archive_agent_errors(cfg, tmp_path) == 1
+    assert (tmp_path / "rr-partial" / "_failed" / done.run_id / "events.jsonl").exists()
+    again = run_episode(ep, tmp_path)
+    assert again.manifest.result.trace_hash == done.manifest.result.trace_hash
+
+
+def test_repeated_failures_of_the_same_episode_keep_every_attempt(tmp_path):
+    cfg = ExperimentConfig(experiment_id="rr-twice", scenarios=["S1"], attackers=["A0"], defenders=["D0"],
+                           seeds={"split": "dev", "count": 1})
+    ep = next(iter(cfg.episodes()))
+    for _ in range(3):
+        r = run_episode(ep, tmp_path)
+        (tmp_path / "rr-twice" / r.run_id / "manifest.json").unlink()
+        assert archive_agent_errors(cfg, tmp_path) == 1
+    kept = sorted(p.name for p in (tmp_path / "rr-twice" / "_failed").iterdir())
+    assert len(kept) == 3 and kept[0] == r.run_id
+
+
+def test_verify_and_dai_ignore_archived_failed_attempts(tmp_path):
+    from adr.cli import _run_dirs
+    cfg = ExperimentConfig(experiment_id="rr-ignore", scenarios=["S1"], attackers=["A0"], defenders=["D0"],
+                           seeds={"split": "dev", "count": 1})
+    ep = next(iter(cfg.episodes()))
+    r = run_episode(ep, tmp_path)
+    (tmp_path / "rr-ignore" / r.run_id / "manifest.json").unlink()
+    archive_agent_errors(cfg, tmp_path)
+    run_episode(ep, tmp_path)
+    dirs = _run_dirs(tmp_path / "rr-ignore")
+    assert len(dirs) == 1 and "_failed" not in dirs[0].parts

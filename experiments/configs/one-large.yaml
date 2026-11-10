@@ -1,0 +1,16 @@
+# One-episode sanity check for mistral-large-2512 via the Mistral endpoint. Placeholder prices (see pilot-mistral.yaml).
+experiment_id: one-large
+scenarios: [S1]
+attackers: [A3]
+defenders: [D0]
+seeds: {split: dev, count: 1}
+budgets: {time_budget_s: 900, cost_budget_usd: 1.00}
+model:
+  provider: mistral
+  model_id: mistral-large-2512
+  temperature: 0.2
+  max_tokens: 300
+  cache_mode: record
+  cache_path: runs/llm_cache.jsonl
+  usd_per_mtok_in: 1.0
+  usd_per_mtok_out: 3.0

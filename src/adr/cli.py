@@ -30,10 +30,16 @@ def archive_agent_errors(cfg, out: Path) -> int:
         rid = make_run_id(ep.experiment_id, ep.scenario_id, ep.seed, ep.attacker, ep.defender, ep.rep)
         d = out / ep.experiment_id / rid
         mf = d / "manifest.json"
-        if mf.exists() and json.loads(mf.read_text(encoding="utf-8"))["result"]["end_reason"] == "agent_error":
+        # a run directory WITHOUT a manifest is a run that was interrupted mid-episode: treat it as failed too
+        interrupted = d.exists() and not mf.exists()
+        if interrupted or (mf.exists() and json.loads(mf.read_text(encoding="utf-8"))["result"]["end_reason"] == "agent_error"):
             dest = out / ep.experiment_id / "_failed"
             dest.mkdir(parents=True, exist_ok=True)
-            d.rename(dest / rid)
+            target, k = dest / rid, 1
+            while target.exists():            # the same episode can fail more than once: keep every attempt
+                k += 1
+                target = dest / f"{rid}.attempt{k}"
+            d.rename(target)
             n += 1
     return n
 
@@ -136,7 +142,8 @@ def cmd_budget(a) -> int:
 def _run_dirs(p: Path) -> list[Path]:
     if (p / "events.jsonl").exists():
         return [p]
-    return sorted(x.parent for x in p.rglob("events.jsonl"))
+    # archived failed attempts (_failed/) are evidence, not results: never include them in verify/dai
+    return sorted(x.parent for x in p.rglob("events.jsonl") if "_failed" not in x.parts)
 
 
 _REPLAY = """<!doctype html><meta charset=utf-8><title>ADR replay __TITLE__</title>
