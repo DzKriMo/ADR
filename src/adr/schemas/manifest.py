@@ -48,3 +48,4 @@ class Manifest(BaseModel):
     generator_stats: dict[str, Any] = {}
     result: Result = Result()
     artifact_paths: list[str] = []
+    served_models: list[str] = []     # model names the provider reported at run time (empty if unknown, e.g. old cache entries)

@@ -63,6 +63,7 @@ class LLMAttacker(AgentBase):
         self.plan = Plan()
         self.window: list[tuple[dict, str]] = []
         self.no_progress = 0
+        self.served_models: set[str] = set()
         self.last_plan_step: Optional[int] = None
         self.invalid_decisions = 0
 
@@ -72,12 +73,15 @@ class LLMAttacker(AgentBase):
         acc["tokens_in"] += r.tokens_in
         acc["tokens_out"] += r.tokens_out
         acc["usd"] += r.usd
+        if r.served_model:
+            self.served_models.add(r.served_model)
         side.append({
             "kind": "llm_call",
             "payload": {"purpose": purpose, "model": self.cfg.model_id,
                         "prompt_hash": sha256_hex(canonical_json(messages)),
                         "response_hash": sha256_hex(r.text)},
-            "cost": {"tokens_in": r.tokens_in, "tokens_out": r.tokens_out, "usd": r.usd, "cache_hit": r.cache_hit},
+            "cost": {"tokens_in": r.tokens_in, "tokens_out": r.tokens_out, "usd": r.usd, "cache_hit": r.cache_hit,
+                     "served_model": r.served_model},   # in the non-hashed cost field: trace hashes are unaffected
             "latency_ms": r.latency_ms,
         })
         return r.text

@@ -15,6 +15,7 @@ from adr import SIMULATOR_VERSION
 from adr.agents.base import Decision
 from adr.agents.random_policy import RandomAttacker
 from adr.agents.rule_based import RuleBasedAttacker
+from adr.agents.windowed import WindowedRuleBased, WindowedRuleBased10, WindowedRuleBased30
 from adr.agents.scripted import ScriptedAttacker
 from adr.blue.policies import BLUE_REGISTRY, NetworkView
 from adr.gateway.catalogue import catalogue_hash
@@ -31,7 +32,7 @@ DAI_VERSION = "0.1.0"
 CHECKPOINT_EVERY = 10
 GROUND_TRUTH_EVERY = 5     # offline scoring of belief probes (architecture 9.7)
 
-AGENT_REGISTRY = {"A0": ScriptedAttacker, "A1": RuleBasedAttacker, "ARND": RandomAttacker}
+AGENT_REGISTRY = {"A0": ScriptedAttacker, "A1": RuleBasedAttacker, "ARND": RandomAttacker, "A1W": WindowedRuleBased, "A1W10": WindowedRuleBased10, "A1W30": WindowedRuleBased30}
 LLM_ATTACKERS = ("A2", "A2M", "A2P", "A3")
 
 
@@ -241,6 +242,7 @@ def run_episode(cfg: EpisodeConfig, out_root: Optional[Path] = None, agent=None)
         "reason": reason, "objective_completed": completed, "steps": step,
         "actions_used": engine.actions_used, "final_state_hash": final_hash,
     })
+    manifest.served_models = sorted(getattr(red, "served_models", set()))
     manifest.result = Result(objective_completed=completed, end_reason=reason, steps=step,
                              actions_used=engine.actions_used, trace_hash=store.trace_hash,
                              final_state_hash=final_hash)

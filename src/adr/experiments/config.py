@@ -59,7 +59,7 @@ class ExperimentConfig(BaseModel):
                 for att in self.attackers:
                     for d in self.defenders:
                         # scripted/rule-based attackers are deterministic given the seed: one repetition suffices
-                        reps = 1 if att in ("A0", "A1", "ARND") else self.reps
+                        reps = 1 if att in ("A0", "A1", "ARND", "A1W", "A1W10", "A1W30") else self.reps
                         for r in range(reps):
                             yield EpisodeConfig(self.experiment_id, sc, seed, att, d, r,
                                                 self.budgets.time_budget_s, self.budgets.cost_budget_usd,

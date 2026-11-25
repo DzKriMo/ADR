@@ -23,6 +23,7 @@ class LLMResponse:
     usd: float = 0.0
     latency_ms: float = 0.0
     cache_hit: bool = False
+    served_model: str = ""      # model name reported by the provider in its reply (may differ from the requested alias)
 
 
 class LLMClient(Protocol):
@@ -55,12 +56,13 @@ class RecordReplayClient:
         key = request_key(self.cfg, messages)
         if self.mode != "live" and key in self._mem:
             d = self._mem[key]
-            return LLMResponse(d["text"], d["tokens_in"], d["tokens_out"], 0.0, 0.0, True)
+            return LLMResponse(d["text"], d["tokens_in"], d["tokens_out"], 0.0, 0.0, True, d.get("served_model", ""))
         if self.mode == "replay" or self.inner is None:
             raise LLMError("replay_miss")
         r = self.inner.complete(messages, purpose=purpose)
         if self.mode == "record" and self.path is not None:
-            rec = {"key": key, "text": r.text, "tokens_in": r.tokens_in, "tokens_out": r.tokens_out, "purpose": purpose}
+            rec = {"key": key, "text": r.text, "tokens_in": r.tokens_in, "tokens_out": r.tokens_out, "purpose": purpose,
+                   "served_model": r.served_model}
             with self._lock:
                 self._mem[key] = rec
                 self.path.parent.mkdir(parents=True, exist_ok=True)

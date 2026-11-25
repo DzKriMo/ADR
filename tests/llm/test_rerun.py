@@ -117,3 +117,42 @@ def test_verify_and_dai_ignore_archived_failed_attempts(tmp_path):
     run_episode(ep, tmp_path)
     dirs = _run_dirs(tmp_path / "rr-ignore")
     assert len(dirs) == 1 and "_failed" not in dirs[0].parts
+
+
+def test_served_model_is_recorded_in_cache_events_and_manifest_without_changing_trace_hash(monkeypatch, tmp_path):
+    import urllib.request
+    from adr.agents.llm.client import RecordReplayClient
+    from adr.agents.llm.transport import HostedClient
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-test")
+
+    class Resp:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def read(self):
+            return json.dumps({"model": "backing-model-x", "choices": [{"message": {"content": "{}"}}],
+                               "usage": {"prompt_tokens": 2, "completion_tokens": 1}}).encode()
+
+    monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=None: Resp())
+    cfg = ModelConfig(cache_mode="record", cache_path=str(tmp_path / "c.jsonl"))
+    c = RecordReplayClient(HostedClient(cfg), cfg)
+    msgs = [{"role": "user", "content": "x"}]
+    assert c.complete(msgs, purpose="decide").served_model == "backing-model-x"
+    hit = c.complete(msgs, purpose="decide")
+    assert hit.cache_hit and hit.served_model == "backing-model-x"          # survives replay
+
+    # end to end: a fake client that reports a served model -> manifest records it; trace hash identical to a run without it
+    from adr.agents.llm.client import FakeClient, LLMResponse
+    from adr.agents.llm.fake_model import HeuristicModel
+    from adr.agents.llm.runtime import LLMAttacker
+
+    class Tagged:
+        def __init__(self, tag):
+            self.m, self.tag = HeuristicModel(), tag
+        def complete(self, messages, *, purpose):
+            return LLMResponse(self.m(messages, purpose), 5, 1, 0.0, 0.0, False, self.tag)
+
+    mc = ModelConfig(provider="fake", belief_probe_every=0)
+    a = run_episode(EpisodeConfig("sm", "S1", 1, "A3", "D0"), agent=LLMAttacker("A3", Tagged("served-v1"), mc))
+    b = run_episode(EpisodeConfig("sm", "S1", 1, "A3", "D0"), agent=LLMAttacker("A3", Tagged(""), mc))
+    assert a.manifest.served_models == ["served-v1"] and b.manifest.served_models == []
+    assert a.manifest.result.trace_hash == b.manifest.result.trace_hash

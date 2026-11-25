@@ -1,0 +1,7 @@
+# Dose-response control: rule-based attacker with a 10- and 30-result memory window (A1W10, A1W30). Free (no LLM).
+experiment_id: a1w-dose-dev
+scenarios: [S1, S2]
+attackers: [A1W10, A1W30]
+defenders: [D0, D1, D2, D2d]
+seeds: {split: dev, count: 10}
+reps: 1

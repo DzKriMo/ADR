@@ -1,0 +1,7 @@
+# Rule-based attacker WITHOUT persistent memory (A1W) on the same dev seeds as baseline-dev (which contains A1). Free (no LLM).
+experiment_id: a1w-dev
+scenarios: [S1, S2]
+attackers: [A1W]
+defenders: [D0, D1, D2, D2d]
+seeds: {split: dev, count: 10}
+reps: 1

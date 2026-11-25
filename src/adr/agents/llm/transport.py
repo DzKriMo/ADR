@@ -67,7 +67,7 @@ class HostedClient:
                 usage = data.get("usage", {})
                 tin, tout = int(usage.get("prompt_tokens", 0)), int(usage.get("completion_tokens", 0))
                 usd = tin / 1e6 * self.cfg.usd_per_mtok_in + tout / 1e6 * self.cfg.usd_per_mtok_out
-                return LLMResponse(text, tin, tout, usd, lat, False)
+                return LLMResponse(text, tin, tout, usd, lat, False, str(data.get("model", ""))[:80])
             except urllib.error.HTTPError as e:
                 last = f"http_{e.code}"
                 if e.code in (400, 401, 402, 403, 404, 422):     # not retryable
