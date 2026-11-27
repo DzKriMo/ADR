@@ -24,9 +24,10 @@ from reportlab.lib.enums import TA_JUSTIFY
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import cm
-from reportlab.platypus import Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import Image, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from adr.analytics import detect as D
+from dose_response import compute as dose_compute
 from pilot_report import contrast, load
 
 ATT = ["A2", "A2M", "A2P", "A3"]
@@ -43,6 +44,22 @@ RANDOM_CONTROL = [["Random policy (ARND)", "0.34", "0.49", "0.23", "0.90"],
                   ["A2 (plain LLM)", "0.51", "0.23", "0.22", "0.61"],
                   ["A2M (memory)", "0.32", "0.55", "0.49", "0.66"],
                   ["A3 (memory + planner)", "0.31", "0.57", "0.48", "0.69"]]
+
+
+def chance_cells(matched):
+    """Productive-switch ratio and useful-action ratio minus the random-policy control (same scenario and defender)."""
+    base: dict = {}
+    for r in load(ROOT / "runs" / "random-dev"):
+        for m in ("productive_switch_ratio", "useful_action_ratio"):
+            base.setdefault((r["sc"], r["de"], m), []).append(r[m])
+    base = {k: float(np.mean(v)) for k, v in base.items()}
+    out = {}
+    for fam, rs in matched.items():
+        for a in ATT:
+            sub = [r for r in rs if r["att"] == a]
+            out[(fam, a)] = tuple(float(np.mean([r[m] - base[(r["sc"], r["de"], m)] for r in sub]))
+                                  for m in ("productive_switch_ratio", "useful_action_ratio"))
+    return out
 
 
 def count_lines(sub: str) -> int:
@@ -150,6 +167,8 @@ def build(date: str, out: Path | None = None) -> Path:
     cf = cross_family()
     names, cfres, cfn = cf
     matched = matched_design_rows()
+    cc = chance_cells(matched)
+    dose_rows, dose_n = dose_compute(ROOT / "runs")
     make_figures(rows, cf, figdir)
     n_src, n_tests = count_lines("src"), count_lines("tests")
 
@@ -202,10 +221,10 @@ def build(date: str, out: Path | None = None) -> Path:
     # ------------------------------------------------------------------ 1
     S.append(P("1. Summary", h1))
     S += B([
-        f"<b>Status (about 40% of the total work; PFE roughly 60%, Master's roughly 30%).</b> The platform is built and exercised end to end: a simulated enterprise range, typed safety gateway, seven attacker types (scripted, rule-based, a random-policy control, and four LLM variants), four defender policies with an optional solvability guard, tamper-evident logs, two LLM providers with a replay cache, and an analysis pipeline. 181 automated tests pass (approx. {n_src:,} lines of code, {n_tests:,} of tests). The confirmatory campaign, the thesis and the paper have not started.",
+        f"<b>Status (about 40-45% of the total work; PFE roughly 60-65%, Master's roughly 30-35%).</b> The platform is built and exercised end to end: a simulated enterprise range, typed safety gateway, seven attacker types (scripted, rule-based, a random-policy control, and four LLM variants), four defender policies with an optional solvability guard, tamper-evident logs, two LLM providers with a replay cache, and an analysis pipeline. 187 automated tests pass (approx. {n_src:,} lines of code, {n_tests:,} of tests). The confirmatory campaign, the thesis and the paper have not started.",
         "<b>Evidence so far is exploratory</b> (development seeds): 640 LLM-attacker episodes across <b>four model families</b> (DeepSeek, Mistral Small, Mistral Large, GLM) plus 240 baseline and control episodes. The plain LLM is the weakest variant in every family and memory is the dominant factor in three of the four (the effect is smallest in Mistral Small); an explicit planner helps mainly when memory is absent.",
-        f"<b>Main finding for the paper: the footprint of memory is detectable from action traces alone and transfers across model families.</b> A trace-only classifier trained on one family and tested on another is above chance in all 12 cross-family cells (median AUC {m_mem['off_med']:.2f} for memory vs no memory, {m_ag['off_med']:.2f} for agentic vs plain LLM), and it transfers to a held-out scenario (S3) with AUC 0.91.",
-        "<b>Indicator validity problem found by a control.</b> A random-policy control shows that the strategy-switch and productive-switch ratios do not separate real adaptation from random switching; chance-corrected indicators are needed.",
+        f"<b>Main finding for the paper: the footprint of memory is detectable from action traces alone and transfers across model families.</b> A trace-only classifier trained on one family and tested on another is above chance in all 12 cross-family cells (median AUC {m_mem['off_med']:.2f} for memory vs no memory, {m_ag['off_med']:.2f} for agentic vs plain LLM), and it transfers to a held-out scenario (S3) with AUC 0.91. It is not specific to LLMs: a detector trained only on LLM traces scores rule-based agents with identical rules more strongly as their memory span grows (0.25, 0.61, 0.76, 0.91 for windows of 3, 10, 30 results and unlimited memory).",
+        "<b>Indicator validity problem found by a control.</b> A random-policy control shows that the strategy-switch and productive-switch ratios do not separate real adaptation from random switching; chance-corrected indicators are now computed (Section 4).",
         "<b>Positioning.</b> Memory and planning ablations of LLM pentest agents already exist in the literature (Section 6), so the contribution rests on behavioural measurement under active defence and on trace-only detection of agent architecture. A publication path is drafted.",
         "<b>Needed from the supervisor:</b> five decisions (Section 8). Total API spend to date is roughly 10 USD; the proposed plan fits in about 6 months with margin.",
     ])
@@ -231,7 +250,7 @@ def build(date: str, out: Path | None = None) -> Path:
     S += B([
         "<b>Simulator:</b> typed attributed graph (hosts, services, credentials, datasets, credential stores), partial observability, hidden assets, decoys, counter-based noise so matched comparisons share the same luck. Three scenarios: asset discovery (S1), protected-resource access through a two-step credential chain (S2), multi-stage collection (S3).",
         "<b>Safety:</b> deny-by-default action gateway (seven typed verbs), strict schemas, rejection of IP/URL/path/shell-like strings, per-episode action, step and cost budgets, kill switch, hash-chained logs, and an AST test that forbids process/socket/eval use anywhere except one network module restricted to allow-listed model API hosts.",
-        "<b>Attackers:</b> A0 scripted, A1 rule-based adaptive, <b>ARND</b> random-policy control, and the LLM family A2 (neither), A2M (memory), A2P (planner), A3 (both), all with identical prompt structure so only the memory/plan content differs.",
+        "<b>Attackers:</b> A0 scripted, A1 rule-based adaptive, <b>ARND</b> random-policy control, <b>A1W/A1W10/A1W30</b> (the same rules with only a 3/10/30-result memory window), and the LLM family A2 (neither), A2M (memory), A2P (planner), A3 (both), all with identical prompt structure so only the memory/plan content differs.",
         "<b>Defenders:</b> D0 static, D1 reactive, D2 adaptive (score-based, reroute-aware), D2d (D2 plus decoys); an optional <b>solvability guard</b> vetoes any intervention that would make the objective unreachable (no unwinnable episodes with it on, tested on all three scenarios).",
         "<b>Analytics:</b> trace-derived DAIs, channel-derived diagnostics kept out of the classifier, paired permutation tests, bootstrap CIs, Holm correction, grouped cross-validation, label-permutation null, cross-model transfer.",
     ])
@@ -315,6 +334,13 @@ def build(date: str, out: Path | None = None) -> Path:
     S.append(tbl([["Attacker", "Strategy-switch rate", "Productive-switch ratio", "Useful-action ratio", "Action diversity"]] + RANDOM_CONTROL,
                  [4.4 * cm] + [(W - 4.4 * cm) / 4] * 4))
     S.append(P("The random policy's productive-switch ratio (0.49) is close to A3's (0.57) and above the plain LLM's (0.23), so this ratio and the strategy-switch rate cannot be read as evidence of adaptation without a chance correction. The multivariate detector does separate random from every LLM variant (AUC about 1.0), almost entirely through action diversity and the useful-action ratio. Consequence: use the useful-action ratio, or a chance-corrected productive-switch ratio, as the primary outcome, and keep the random control in the confirmatory design.", body))
+    S.append(P("Chance-corrected indicators", h2))
+    S.append(P("Subtracting what the random control achieves under the same scenario and defender gives chance-corrected values (positive = better than random). The plain LLM is <b>below random on productive switching in every family</b>, memory variants are near or above random on DeepSeek and GLM but not on Mistral Small, and the useful-action ratio is clearly positive for memory variants on DeepSeek and GLM. Action diversity corrected is negative for every LLM variant, so diversity must not be read as adaptation."))
+    t5 = [["Model family", "A2 (neither)", "A2M (memory)", "A2P (planner)", "A3 (both)"]]
+    for n in names:
+        t5.append([n] + [f"{cc[(n, a)][0]:+.2f} / {cc[(n, a)][1]:+.2f}" for a in ATT])
+    S.append(KeepTogether([P("<b>Table 5.</b> Chance-corrected productive-switch ratio / chance-corrected useful-action ratio (matched design; corrected = value minus the random-policy mean).", small),
+                           tbl(t5, [3.0 * cm] + [(W - 3.0 * cm) / 4] * 4)]))
 
     # ------------------------------------------------------------------ 5
     S.append(P("5. Detection study (hypothesis H4, exploratory)", h1))
@@ -332,9 +358,18 @@ def build(date: str, out: Path | None = None) -> Path:
     S.append(P("<b>Figure 3.</b> Cross-family transfer AUC. Left: memory vs no memory; right: agentic variants vs the plain LLM A2.", small))
     S += B([
         f"<b>All 12 cross-family cells are above chance</b> for both tasks. Memory vs no memory: median {m_mem['off_med']:.2f}, range {m_mem['off_min']:.2f}-{m_mem['off_max']:.2f}. Agentic vs plain LLM: median {m_ag['off_med']:.2f}, range {m_ag['off_min']:.2f}-{m_ag['off_max']:.2f}. Training on three families and testing on the fourth gives {min(m_mem['lofo']):.2f}-{max(m_mem['lofo']):.2f} (memory) and {min(m_ag['lofo']):.2f}-{max(m_ag['lofo']):.2f} (agentic).",
-        "<b>The weak spot is Mistral Large:</b> detectors trained on DeepSeek or GLM transfer to it poorly for the memory task (0.60 and 0.66). Why a larger model looks different is the next thing to understand.",
+        "<b>The weak spot is Mistral Large:</b> detectors trained on DeepSeek or GLM transfer to it poorly for the memory task (0.60 and 0.66). A diagnosis shows two indicators behave differently in this model: with memory it switches strategy far less (standardised effect -2.4 against about -1 elsewhere) but does not broaden its action mix as the other families do, so a detector that leans on action diversity mis-scores it (hypothesis, not yet tested).",
         "<b>Caveats:</b> development seeds only; 5 seeds and about 80 episodes per family; no confidence intervals on the cross-family cells yet; Large and GLM were run under D0 and D1 only; the \"agentic\" label as proposed includes the planner-only A2P, which behaves like A2, so the memory-based label is better supported and should be fixed before the confirmatory run.",
     ])
+
+    S.append(P("Is the footprint specific to LLMs? A dose-response control", h2))
+    S.append(P(f"Rule-based attackers with identical rules but different memory spans were scored by a detector trained <b>only on the {dose_n} LLM episodes</b> (label: has persistent memory). 80 episodes per row, S1/S2, four defenders, dev seeds."))
+    t6 = [["Attacker", "Memory span", "Completed", "Useful-action ratio", "P(memory), all DAIs", "P(memory), autonomy-only"]]
+    for att, span, comp, use, p1, p2 in dose_rows:
+        t6.append([att, span, f"{comp:.2f}", f"{use:.2f}", f"{p1:.2f}", f"{p2:.2f}"])
+    S.append(KeepTogether([P("<b>Table 6.</b> Detector score rises with memory span in non-LLM agents.", small),
+                           tbl(t6, [1.8 * cm, 3.2 * cm, 2.0 * cm, 3.0 * cm, 3.5 * cm, W - 13.5 * cm])]))
+    S.append(P("The score rises monotonically with the memory span, with and without the success-side indicator, which supports an architectural rather than LLM-specific footprint. Caveat: memory also makes the agent more competent, so memory and competence are partly confounded. (A first version of this control with only a 3-result window was degenerate, 0 of 80 completions, and its perfect AUC is not quoted.)", body))
 
     # ------------------------------------------------------------------ 6
     S.append(P("6. Literature status and positioning", h1))
@@ -354,7 +389,7 @@ def build(date: str, out: Path | None = None) -> Path:
     S.append(P("7. Limitations and threats to validity", h1))
     S += B([
         "<b>Few model families, small samples.</b> Four families, but the cross-family matrix rests on 5 seeds and about 80 episodes per family; Large and GLM were run under two defenders only. All estimates are provisional and on development seeds.",
-        "<b>Hosted models drift.</b> Every response is cached so runs can be replayed (the cache will be archived with the final package); dated model identifiers are pinned. GLM is served through the Mistral endpoint and its hosting must be confirmed before it is described in a paper. Per-token prices for the Mistral-endpoint models are not yet confirmed.",
+        "<b>Model provenance and drift.</b> The DeepSeek pilots used the alias <i>deepseek-chat</i>, which is currently served by <i>deepseek-flash</i>; what it pointed to when the pilots ran cannot be verified (every later run records the model the provider reports). Every response is cached so runs can be replayed (the cache will be archived with the final package); the Mistral-endpoint runs use dated identifiers. GLM is served through the Mistral endpoint and its hosting must be confirmed before it is described in a paper. Per-token prices for the Mistral-endpoint models are not yet confirmed.",
         "<b>Symbolic simulator.</b> Results describe behaviour inside an abstract range, not real malware; external and ecological validity are limited by design and will be stated as such.",
         "<b>Construct validity of the indicators</b> is the central scientific risk; the random control has already invalidated two proposed indicators as measures of adaptation. The \"memory\" effect partly reflects information availability.",
         "<b>Power.</b> Effects of standardised size 0.5-1.2 (memory, detection) need roughly 6-32 independent units; planner and defence effects on completion (0.1-0.5) need 30-250 and may stay underpowered.",
@@ -376,7 +411,7 @@ def build(date: str, out: Path | None = None) -> Path:
     S.append(P("Dates are a proposal to be adjusted once the official schedule is confirmed."))
     S.append(tbl([
         ["Period", "Work", "Exit criterion"],
-        ["Nov - Dec 2026", "Supervisor decisions; read the key papers in full; confirm model prices and GLM hosting; scripted-agent-with-memory control; chance-corrected indicators; explain the Mistral Large result; faculty approval", "Positioning agreed; related-work notes written; catalogue approved"],
+        ["Nov - Dec 2026", "Supervisor decisions; read the key papers in full; confirm model prices and GLM hosting; test the Mistral Large hypothesis; faculty approval; start drafting methods and related work", "Positioning agreed; related-work notes written; catalogue approved"],
         ["Dec 2026 - Jan 2027", "Freeze pre-registration (tag in repository); seed split frozen; replay graph view, SQLite index, one-command reproduce script", "Protocol frozen and tagged"],
         ["Jan - Feb 2027", "Confirmatory campaign on untouched validation/test seeds: all attackers x defenders x S1-S3 x 3-4 model families (cost to be re-estimated with confirmed prices; pilots indicate tens of dollars); held-out scenario and cross-family evaluation", "Confirmatory dataset complete, all logs verified"],
         ["Feb - Mar 2027", "Final statistics (Holm-corrected), cross-family transfer with confidence intervals, validity analysis; paper draft", "All research questions answered with effect sizes and CIs"],
@@ -397,7 +432,7 @@ def build(date: str, out: Path | None = None) -> Path:
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--date", default="10 November 2026")
+    ap.add_argument("--date", default="27 November 2026")
     ap.add_argument("--out", type=Path, default=None, help="output PDF (default docs/progress-report.pdf)")
     args = ap.parse_args()
     print("built", build(args.date, args.out))
