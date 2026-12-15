@@ -81,6 +81,46 @@ def test_mistral_provider_uses_its_own_key_host_and_cache_namespace(monkeypatch)
     assert request_key(ModelConfig(), m) == request_key(ModelConfig(provider="deepseek"), m)       # DeepSeek keys unchanged
 
 
+def test_anthropic_provider_wire_format_key_and_cache_namespace(monkeypatch):
+    import urllib.request
+    from adr.agents.llm.client import request_key
+    from adr.agents.llm.transport import HostedClient
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-wrong-provider")
+    cfg = ModelConfig(provider="anthropic", model_id="claude-haiku-5-5", max_tokens=1500, effort="low",
+                      usd_per_mtok_in=0.10, usd_per_mtok_out=0.50)
+    msgs = [{"role": "system", "content": "sys"}, {"role": "user", "content": "x"}]
+    with pytest.raises(LLMError, match="ANTHROPIC_API_KEY"):        # another provider's key is never sent to Anthropic
+        HostedClient(cfg).complete(msgs, purpose="decide")
+    seen = {}
+
+    class Resp:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def read(self):
+            return json.dumps({"model": "claude-haiku-5-5", "stop_reason": "end_turn",
+                               "content": [{"type": "thinking", "thinking": ""}, {"type": "text", "text": "{}"}],
+                               "usage": {"input_tokens": 10, "output_tokens": 2}}).encode()
+
+    def fake_urlopen(req, timeout=None):
+        seen["url"], seen["key"] = req.full_url, req.get_header("X-api-key")
+        seen["ver"], seen["auth"] = req.get_header("Anthropic-version"), req.get_header("Authorization")
+        seen["body"] = json.loads(req.data)
+        return Resp()
+
+    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "a-test")
+    r = HostedClient(cfg).complete(msgs, purpose="decide")
+    assert seen["url"] == "https://api.anthropic.com/v1/messages" and seen["key"] == "a-test" and seen["auth"] is None
+    b = seen["body"]
+    assert b["system"] == "sys" and b["messages"] == [{"role": "user", "content": "x"}]
+    assert b["output_config"] == {"effort": "low"} and "temperature" not in b and "top_p" not in b
+    assert r.text == "{}" and (r.tokens_in, r.tokens_out) == (10, 2) and r.served_model == "claude-haiku-5-5"
+    m = [{"role": "user", "content": "x"}]
+    assert request_key(cfg, m) != request_key(cfg.model_copy(update={"effort": "high"}), m)       # effort is in the cache key
+    assert request_key(ModelConfig(), m) == request_key(ModelConfig(provider="deepseek"), m)       # DeepSeek keys unchanged
+
+
 def test_interrupted_run_without_manifest_is_archived_and_can_rerun(tmp_path):
     from adr.agents.llm.client import FakeClient
     cfg = ExperimentConfig(experiment_id="rr-partial", scenarios=["S1"], attackers=["A0"], defenders=["D0"],

@@ -1,0 +1,20 @@
+# Cross-model pilot: Claude Haiku 5.5 via the Anthropic Messages API (same reduced design as pilot-large: 80 episodes).
+# Needs ANTHROPIC_API_KEY (user environment variable, never in files). Prices: Anthropic list price, verify before quoting.
+# max_tokens is 1500 because Claude's adaptive thinking counts against it; effort low keeps reasoning short.
+# NOT RUN YET - paid; run `adr budget` first and get the owner's go-ahead.
+experiment_id: pilot-claude-haiku
+scenarios: [S1, S2]
+attackers: [A2, A2M, A2P, A3]
+defenders: [D0, D1]
+seeds: {split: dev, count: 5}
+reps: 1
+budgets: {time_budget_s: 900, cost_budget_usd: 2.00}
+model:
+  provider: anthropic
+  model_id: claude-haiku-5-5
+  effort: low
+  max_tokens: 1500
+  cache_mode: record
+  cache_path: runs/llm_cache.jsonl
+  usd_per_mtok_in: 0.10
+  usd_per_mtok_out: 0.50

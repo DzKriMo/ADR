@@ -73,7 +73,7 @@ def test_cache_key_depends_on_model_params():
 
 # ------------------------------------------------------------------ transport safety
 def test_transport_egress_allowlist():
-    assert ALLOWED_HOSTS == {"api.deepseek.com", "api.mistral.ai"}
+    assert ALLOWED_HOSTS == {"api.deepseek.com", "api.mistral.ai", "api.anthropic.com"}
     for bad in ("http://api.deepseek.com/x", "https://evil.example/x", "https://api.deepseek.com.evil.io/x",
                 "https://user:pw@api.deepseek.com/x", "https://127.0.0.1/x", "file:///etc/passwd"):
         with pytest.raises(LLMError):

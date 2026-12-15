@@ -8,11 +8,14 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class ModelConfig(BaseModel):
     model_config = ConfigDict(extra="forbid", protected_namespaces=())
-    provider: Literal["deepseek", "mistral", "fake"] = "deepseek"
+    provider: Literal["deepseek", "mistral", "anthropic", "fake"] = "deepseek"
     model_id: str = "deepseek-chat"
     temperature: float = Field(0.2, ge=0.0, le=2.0)
     top_p: float = Field(1.0, gt=0.0, le=1.0)
-    max_tokens: int = Field(300, ge=16, le=2000)
+    max_tokens: int = Field(300, ge=16, le=8000)   # Claude: thinking tokens count against this, so use >= 1500 there
+    # Anthropic only: reasoning depth ("low".."max"). Claude 5.x models reject temperature/top_p, so for provider
+    # "anthropic" those two are not sent and this is the only sampling-style knob. None = provider default.
+    effort: Optional[Literal["low", "medium", "high", "xhigh", "max"]] = None
     # response cache: "record" = use hit else call+store; "replay" = hit or error; "live" = no cache
     cache_mode: Literal["live", "record", "replay"] = "record"
     cache_path: Optional[str] = "runs/llm_cache.jsonl"
@@ -27,4 +30,7 @@ class ModelConfig(BaseModel):
     format_retries: int = Field(2, ge=0, le=5)
 
     def params(self) -> dict:
-        return {"temperature": self.temperature, "top_p": self.top_p, "max_tokens": self.max_tokens}
+        p = {"temperature": self.temperature, "top_p": self.top_p, "max_tokens": self.max_tokens}
+        if self.effort is not None:      # only present when set, so existing cache keys are unchanged
+            p["effort"] = self.effort
+        return p
