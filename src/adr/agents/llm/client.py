@@ -93,6 +93,8 @@ def build_client(cfg: ModelConfig) -> LLMClient:
     if cfg.provider == "fake":
         from adr.agents.llm.fake_model import HeuristicModel
         return RecordReplayClient(FakeClient(HeuristicModel()), cfg.model_copy(update={"cache_mode": "live"}))   # per-episode instance: thread-safe
+    if cfg.provider == "antigravity" and cfg.cache_mode != "replay":
+        raise LLMError("antigravity provider requires the workflow runner (or cache_mode=replay)")
     from adr.agents.llm.transport import HostedClient
     # Share ONE client (and its lock) per cache file so concurrent episodes never interleave cache writes.
     key = f"{cfg.provider}|{cfg.model_id}|{cfg.cache_mode}|{cfg.cache_path}|{sorted(cfg.params().items())}"

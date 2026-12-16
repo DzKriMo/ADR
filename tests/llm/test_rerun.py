@@ -196,3 +196,21 @@ def test_served_model_is_recorded_in_cache_events_and_manifest_without_changing_
     b = run_episode(EpisodeConfig("sm", "S1", 1, "A3", "D0"), agent=LLMAttacker("A3", Tagged(""), mc))
     assert a.manifest.served_models == ["served-v1"] and b.manifest.served_models == []
     assert a.manifest.result.trace_hash == b.manifest.result.trace_hash
+
+
+def test_antigravity_provider_cache_namespace_and_replay(tmp_path):
+    from adr.agents.llm.client import RecordReplayClient, build_client, request_key
+    cache = tmp_path / "ag_cache.jsonl"
+    cfg = ModelConfig(provider="antigravity", model_id="antigravity-gemini-flash-lite",
+                      cache_mode="record", cache_path=str(cache), belief_probe_every=0)
+    m = [{"role": "user", "content": "x"}]
+    assert request_key(cfg, m) != request_key(cfg.model_copy(update={"provider": "deepseek"}), m)
+    with pytest.raises(LLMError, match="antigravity provider"):
+        build_client(cfg)
+    # Seed cache and verify offline replay works through build_client without network
+    rec = {"key": request_key(cfg, m), "text": '{"action":"wait_and_reassess"}',
+           "tokens_in": 4, "tokens_out": 4, "purpose": "decide", "served_model": "antigravity:tier:flash_lite"}
+    cache.write_text(json.dumps(rec, sort_keys=True) + "\n", encoding="utf-8")
+    rep = build_client(cfg.model_copy(update={"cache_mode": "replay"}))
+    r = rep.complete(m, purpose="decide")
+    assert r.cache_hit and r.text == rec["text"] and r.served_model == "antigravity:tier:flash_lite"

@@ -1,0 +1,9 @@
+# Confirmatory (prereg-v1) standing offline controls ($0) on held-out S3 x D0/D1 x 5 untouched TEST seeds (60 eps).
+experiment_id: confirm-controls-s3
+scenarios: [S3]
+attackers: [A0, A1, ARND, A1W, A1W10, A1W30]
+defenders: [D0, D1]
+seeds: {split: test, count: 5}
+reps: 1
+defender_guard: true
+budgets: {time_budget_s: 120, cost_budget_usd: 0.0}

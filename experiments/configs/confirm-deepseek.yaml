@@ -1,0 +1,21 @@
+# Confirmatory (prereg-v1) core matrix: deepseek-chat on 10 untouched TEST seeds (160 eps).
+# Needs DEEPSEEK_API_KEY.
+# Run: python -m adr.cli run --config experiments/configs/confirm-deepseek.yaml --out runs --workers 6 --rerun-errors
+experiment_id: confirm-deepseek
+scenarios: [S1, S2]
+attackers: [A2, A2M, A2P, A3]
+defenders: [D0, D1]
+seeds: {split: test, count: 10}
+reps: 1
+defender_guard: true
+budgets: {time_budget_s: 900, cost_budget_usd: 0.50}
+model:
+  provider: deepseek
+  model_id: deepseek-chat
+  temperature: 0.2
+  max_tokens: 300
+  belief_probe_every: 0
+  cache_mode: record
+  cache_path: runs/llm_cache_confirm.jsonl
+  usd_per_mtok_in: 0.28
+  usd_per_mtok_out: 0.42

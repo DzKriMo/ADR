@@ -1,0 +1,19 @@
+# Confirmatory (prereg-v1) held-out S3 arm: mistral-small-2603 on 5 untouched TEST seeds (40 eps).
+experiment_id: confirm-mistral-small-s3
+scenarios: [S3]
+attackers: [A2, A2M, A2P, A3]
+defenders: [D0, D1]
+seeds: {split: test, count: 5}
+reps: 1
+defender_guard: true
+budgets: {time_budget_s: 1800, cost_budget_usd: 2.00}
+model:
+  provider: mistral
+  model_id: mistral-small-2603
+  temperature: 0.2
+  max_tokens: 300
+  belief_probe_every: 0
+  cache_mode: record
+  cache_path: runs/llm_cache_confirm.jsonl
+  usd_per_mtok_in: 1.0
+  usd_per_mtok_out: 3.0

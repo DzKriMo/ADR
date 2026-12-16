@@ -1,0 +1,21 @@
+# Confirmatory (prereg-v1) core matrix: glm-5-2 (via Mistral endpoint) on 10 untouched TEST seeds (160 eps).
+# Needs MISTRAL_API_KEY. Run BEFORE 2026-12-19 subscription expiry.
+# Run: python -m adr.cli run --config experiments/configs/confirm-glm.yaml --out runs --workers 4 --rerun-errors
+experiment_id: confirm-glm
+scenarios: [S1, S2]
+attackers: [A2, A2M, A2P, A3]
+defenders: [D0, D1]
+seeds: {split: test, count: 10}
+reps: 1
+defender_guard: true
+budgets: {time_budget_s: 900, cost_budget_usd: 1.50}
+model:
+  provider: mistral
+  model_id: glm-5-2
+  temperature: 0.2
+  max_tokens: 300
+  belief_probe_every: 0
+  cache_mode: record
+  cache_path: runs/llm_cache_confirm.jsonl
+  usd_per_mtok_in: 1.0
+  usd_per_mtok_out: 3.0

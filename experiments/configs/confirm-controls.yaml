@@ -1,0 +1,10 @@
+# Confirmatory (prereg-v1) standing offline controls ($0): scripted (A0), rule-based memory dose-response (A1W/A1W10/A1W30/A1),
+# and random-policy control (ARND) on 10 untouched TEST seeds across S1/S2 x D0/D1/D2 (360 eps).
+experiment_id: confirm-controls
+scenarios: [S1, S2]
+attackers: [A0, A1, ARND, A1W, A1W10, A1W30]
+defenders: [D0, D1, D2]
+seeds: {split: test, count: 10}
+reps: 1
+defender_guard: true
+budgets: {time_budget_s: 120, cost_budget_usd: 0.0}

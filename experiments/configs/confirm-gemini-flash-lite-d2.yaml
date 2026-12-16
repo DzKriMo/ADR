@@ -1,0 +1,19 @@
+# Confirmatory (prereg-v1) C3 defense-adaptation arm: Antigravity Gemini flash_lite, A3 x D2 on 10 untouched TEST seeds (20 eps).
+experiment_id: confirm-gemini-flash-lite-d2
+scenarios: [S1, S2]
+attackers: [A3]
+defenders: [D2]
+seeds: {split: test, count: 10}
+reps: 1
+defender_guard: true
+budgets: {time_budget_s: 1800, cost_budget_usd: 0.0}
+model:
+  provider: antigravity
+  model_id: antigravity-gemini-flash-lite
+  temperature: 0.2
+  max_tokens: 300
+  belief_probe_every: 0
+  cache_mode: record
+  cache_path: runs/llm_cache_confirm_gemini_flash_lite.jsonl
+  usd_per_mtok_in: 0.0
+  usd_per_mtok_out: 0.0

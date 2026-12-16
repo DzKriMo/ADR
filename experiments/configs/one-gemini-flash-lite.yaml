@@ -1,0 +1,19 @@
+# One-episode sanity check for Antigravity Gemini (flash_lite tier).
+# Run via Antigravity run_workflow harness; offline replay works via `adr run` once cached in runs/llm_cache.jsonl.
+experiment_id: one-gemini-flash-lite
+scenarios: [S1]
+attackers: [A3]
+defenders: [D0]
+seeds: {split: dev, count: 1}
+reps: 1
+budgets: {time_budget_s: 1800, cost_budget_usd: 0.0}
+model:
+  provider: antigravity
+  model_id: antigravity-gemini-flash-lite
+  temperature: 0.2
+  max_tokens: 300
+  belief_probe_every: 0
+  cache_mode: record
+  cache_path: runs/llm_cache_gemini_flash_lite.jsonl
+  usd_per_mtok_in: 0.0
+  usd_per_mtok_out: 0.0

@@ -1,0 +1,21 @@
+# Cross-model pilot: Antigravity Gemini (flash_lite tier), full matched design (S1/S2 x A2/A2M/A2P/A3 x D0/D1 x first 5 dev seeds = 80 episodes).
+# Exact scenario/attacker/defender/seed parity with pilot-glm and pilot-large (seeds [3, 4, 5, 6, 9]).
+# Executed via stateless single-turn Antigravity workflow agents; decoding/thinking is harness-managed.
+# Belief probes disabled (belief_probe_every: 0). Cached in runs/llm_cache_gemini_flash_lite.jsonl for offline replay.
+experiment_id: pilot-gemini-flash-lite
+scenarios: [S1, S2]
+attackers: [A2, A2M, A2P, A3]
+defenders: [D0, D1]
+seeds: {split: dev, count: 5}
+reps: 1
+budgets: {time_budget_s: 1800, cost_budget_usd: 0.0}
+model:
+  provider: antigravity
+  model_id: antigravity-gemini-flash-lite
+  temperature: 0.2
+  max_tokens: 300
+  belief_probe_every: 0
+  cache_mode: record
+  cache_path: runs/llm_cache_gemini_flash_lite.jsonl
+  usd_per_mtok_in: 0.0
+  usd_per_mtok_out: 0.0

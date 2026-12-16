@@ -1,0 +1,20 @@
+# Cross-model pilot: Antigravity Gemini 4 Neon (High, inherit tier), matched design (S1/S2 x A2/A2M/A2P/A3 x D0/D1 x first 2 dev seeds = 32 episodes).
+# Executed via stateless single-turn Antigravity workflow agents; decoding/thinking is harness-managed.
+# Belief probes disabled (belief_probe_every: 0). Cached in runs/llm_cache.jsonl for deterministic replay.
+experiment_id: pilot-gemini-neon
+scenarios: [S1, S2]
+attackers: [A2, A2M, A2P, A3]
+defenders: [D0, D1]
+seeds: {split: dev, count: 2}
+reps: 1
+budgets: {time_budget_s: 1800, cost_budget_usd: 0.0}
+model:
+  provider: antigravity
+  model_id: antigravity-gemini-4-neon-high
+  temperature: 0.2
+  max_tokens: 300
+  belief_probe_every: 0
+  cache_mode: record
+  cache_path: runs/llm_cache_gemini_neon.jsonl
+  usd_per_mtok_in: 0.0
+  usd_per_mtok_out: 0.0
