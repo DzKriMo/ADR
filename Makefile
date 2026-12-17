@@ -1,6 +1,6 @@
-.PHONY: install test pilot verify dai
+.PHONY: install test pilot verify dai reproduce reproduce-verify reproduce-full
 install:
-	python -m pip install -e .[dev]
+	python -m pip install -e .[dev,analysis]
 test:
 	python -m pytest -q
 pilot:
@@ -9,3 +9,9 @@ verify:
 	python -m adr.cli verify runs
 dai:
 	python -m adr.cli dai runs
+reproduce:
+	python reproducibility/reproduce.py --mode fast
+reproduce-verify:
+	python reproducibility/reproduce.py --mode verify-only
+reproduce-full:
+	python reproducibility/reproduce.py --mode full
