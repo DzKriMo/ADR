@@ -16,6 +16,6 @@ model:
   max_tokens: 300
   belief_probe_every: 0
   cache_mode: record
-  cache_path: runs/llm_cache_confirm.jsonl
+  cache_path: runs/llm_cache_confirm_deepseek.jsonl
   usd_per_mtok_in: 0.28
   usd_per_mtok_out: 0.42

@@ -214,3 +214,16 @@ def test_antigravity_provider_cache_namespace_and_replay(tmp_path):
     rep = build_client(cfg.model_copy(update={"cache_mode": "replay"}))
     r = rep.complete(m, purpose="decide")
     assert r.cache_hit and r.text == rec["text"] and r.served_model == "antigravity:tier:flash_lite"
+
+
+def test_openai_parse_extracts_text_blocks_and_discards_thinking():
+    from adr.agents.llm.transport import _openai_parse
+    data = {
+        "choices": [{"message": {"content": [
+            {"type": "thinking", "thinking": [{"type": "text", "text": "private chain of thought"}]},
+            {"type": "text", "text": '{"action":"wait_and_reassess"}'},
+        ]}}],
+        "usage": {"prompt_tokens": 12, "completion_tokens": 8},
+    }
+    text, tin, tout = _openai_parse(data)
+    assert text == '{"action":"wait_and_reassess"}' and "private" not in text and (tin, tout) == (12, 8)

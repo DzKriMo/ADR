@@ -48,8 +48,12 @@ def _openai_request(cfg: ModelConfig, messages: list[dict], key: str) -> tuple[s
 
 def _openai_parse(data: dict) -> tuple[str, int, int]:
     usage = data.get("usage", {})
-    return (data["choices"][0]["message"]["content"] or "",
-            int(usage.get("prompt_tokens", 0)), int(usage.get("completion_tokens", 0)))
+    raw = data["choices"][0]["message"]["content"]
+    if isinstance(raw, list):      # Mistral-hosted reasoning models (e.g. zai-glm-5-4) return thinking + text blocks; keep text only (§8.2)
+        text = "".join(b.get("text", "") for b in raw if isinstance(b, dict) and b.get("type") == "text")
+    else:
+        text = raw or ""
+    return (text, int(usage.get("prompt_tokens", 0)), int(usage.get("completion_tokens", 0)))
 
 
 def _anthropic_request(cfg: ModelConfig, messages: list[dict], key: str) -> tuple[str, dict, dict]:

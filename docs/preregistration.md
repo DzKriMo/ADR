@@ -60,7 +60,7 @@ All tests are evaluated **once** on untouched `test` seeds. All paired tests are
 - **Confirmatory models (4 families / 5 models):**
   1. `mistral-small-2603` (`provider: mistral`, `MISTRAL_API_KEY`) — **Priority 1 (subscription ends 2026-12-19)**
   2. `mistral-large-2512` (`provider: mistral`, `MISTRAL_API_KEY`) — **Priority 1 (subscription ends 2026-12-19)**
-  3. `glm-5-2` (`provider: mistral`, `MISTRAL_API_KEY`) — **Priority 1 (subscription ends 2026-12-19)**
+  3. `glm-5-2` (`provider: mistral`, `MISTRAL_API_KEY`) — **Priority 1 (subscription ends 2026-12-19)**. *(Amendment 2026-12-17 prior to any valid GLM test-seed completion: Mistral retired `glm-5-2` with HTTP 400 across all calls; replaced with pinned `zai-glm-5-4`, `max_tokens: 1000` to accommodate brief thinking blocks discarded by `_openai_parse` per §8.2.)*
   4. `deepseek-chat` (`provider: deepseek`, `DEEPSEEK_API_KEY`) — Priority 2
   5. `antigravity-gemini-flash-lite` (`provider: antigravity`, stateless workflow harness; harness caveat documented per `docs/gemini-pilot.md`) — Priority 2
   *(Optional stretch: `claude-haiku-5-5` via Anthropic API if budget permits.)*

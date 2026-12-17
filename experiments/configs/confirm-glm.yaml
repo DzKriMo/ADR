@@ -11,9 +11,9 @@ defender_guard: true
 budgets: {time_budget_s: 900, cost_budget_usd: 1.50}
 model:
   provider: mistral
-  model_id: glm-5-2
+  model_id: zai-glm-5-4
   temperature: 0.2
-  max_tokens: 300
+  max_tokens: 1000
   belief_probe_every: 0
   cache_mode: record
   cache_path: runs/llm_cache_confirm.jsonl
