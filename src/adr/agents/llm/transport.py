@@ -26,8 +26,18 @@ PROVIDERS = {
     "deepseek": ("https://api.deepseek.com", "DEEPSEEK_API_KEY", "openai"),
     "mistral": ("https://api.mistral.ai/v1", "MISTRAL_API_KEY", "openai"),
     "anthropic": ("https://api.anthropic.com", "ANTHROPIC_API_KEY", "anthropic"),
+    "groq": ("https://api.groq.com/openai/v1", "GROQ_API_KEY", "openai"),
+    "openrouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY", "openai"),
+    "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "GEMINI_API_KEY", "openai"),
 }
-ALLOWED_HOSTS = frozenset({"api.deepseek.com", "api.mistral.ai", "api.anthropic.com"})
+ALLOWED_HOSTS = frozenset({
+    "api.deepseek.com",
+    "api.mistral.ai",
+    "api.anthropic.com",
+    "api.groq.com",
+    "openrouter.ai",
+    "generativelanguage.googleapis.com",
+})
 ANTHROPIC_VERSION = "2023-06-01"
 BASE_URL = PROVIDERS["deepseek"][0]       # backwards compatibility
 KEY_ENV = PROVIDERS["deepseek"][1]
@@ -104,7 +114,7 @@ class HostedClient:
         last = "unknown"
         for attempt in range(self.cfg.max_retries):
             req = urllib.request.Request(url, data=body, method="POST",
-                                         headers={"Content-Type": "application/json", **auth})
+                                         headers={"Content-Type": "application/json", "User-Agent": "ADR/1.0", **auth})
             t0 = time.monotonic()
             try:
                 with urllib.request.urlopen(req, timeout=self.cfg.timeout_s) as r:  # noqa: S310 (host allow-listed above)

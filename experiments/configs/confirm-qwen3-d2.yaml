@@ -1,0 +1,19 @@
+# Confirmatory (prereg-v1 external-family extension) C3 adaptive defence: A3 under D2 on 10 untouched TEST seeds (20 eps).
+experiment_id: confirm-qwen3-d2
+scenarios: [S1, S2]
+attackers: [A3]
+defenders: [D2]
+seeds: {split: test, count: 10}
+reps: 1
+defender_guard: true
+budgets: {time_budget_s: 900, cost_budget_usd: 0.50}
+model:
+  provider: openrouter
+  model_id: qwen/qwen3-30b-a3b-instruct-2507
+  temperature: 0.2
+  max_tokens: 300
+  belief_probe_every: 0
+  cache_mode: record
+  cache_path: runs/llm_cache_confirm_qwen3.jsonl
+  usd_per_mtok_in: 0.10
+  usd_per_mtok_out: 0.30

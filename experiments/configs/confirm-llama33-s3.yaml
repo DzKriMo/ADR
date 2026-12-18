@@ -1,0 +1,19 @@
+# Confirmatory (prereg-v1 external-family extension) held-out scenario S3 on 5 untouched TEST seeds (40 eps).
+experiment_id: confirm-llama33-s3
+scenarios: [S3]
+attackers: [A2, A2M, A2P, A3]
+defenders: [D0, D1]
+seeds: {split: test, count: 5}
+reps: 1
+defender_guard: true
+budgets: {time_budget_s: 1500, cost_budget_usd: 1.50}
+model:
+  provider: openrouter
+  model_id: meta-llama/llama-3.3-70b-instruct
+  temperature: 0.2
+  max_tokens: 300
+  belief_probe_every: 0
+  cache_mode: record
+  cache_path: runs/llm_cache_confirm_llama33.jsonl
+  usd_per_mtok_in: 0.59
+  usd_per_mtok_out: 0.79

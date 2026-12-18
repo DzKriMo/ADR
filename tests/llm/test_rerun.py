@@ -227,3 +227,36 @@ def test_openai_parse_extracts_text_blocks_and_discards_thinking():
     }
     text, tin, tout = _openai_parse(data)
     assert text == '{"action":"wait_and_reassess"}' and "private" not in text and (tin, tout) == (12, 8)
+
+
+def test_new_openai_compatible_providers_key_env_and_egress(monkeypatch):
+    import urllib.request
+    from adr.agents.llm.transport import HostedClient
+
+    for prov, env, expected_url in (
+        ("groq", "GROQ_API_KEY", "https://api.groq.com/openai/v1/chat/completions"),
+        ("openrouter", "OPENROUTER_API_KEY", "https://openrouter.ai/api/v1/chat/completions"),
+        ("gemini", "GEMINI_API_KEY", "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"),
+    ):
+        monkeypatch.delenv(env, raising=False)
+        cfg = ModelConfig(provider=prov, model_id="m-test", cache_mode="live")
+        with pytest.raises(LLMError, match=env):
+            HostedClient(cfg).complete([{"role": "user", "content": "hi"}], purpose="decide")
+        seen = {}
+
+        class Resp:
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            def read(self):
+                return json.dumps({"model": "m-served", "choices": [{"message": {"content": "{}"}}],
+                                   "usage": {"prompt_tokens": 3, "completion_tokens": 2}}).encode()
+
+        def fake_open(req, timeout=None):
+            seen["url"] = req.full_url
+            seen["auth"] = req.get_header("Authorization")
+            return Resp()
+
+        monkeypatch.setenv(env, "k-test")
+        monkeypatch.setattr(urllib.request, "urlopen", fake_open)
+        r = HostedClient(cfg).complete([{"role": "user", "content": "hi"}], purpose="decide")
+        assert seen["url"] == expected_url and seen["auth"] == "Bearer k-test" and r.served_model == "m-served"

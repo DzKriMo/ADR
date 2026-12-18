@@ -1,0 +1,20 @@
+# Confirmatory (prereg-v1 external-family extension) core matrix: Claude Haiku 5.5 on 10 untouched TEST seeds (160 eps).
+# Needs OPENROUTER_API_KEY.
+experiment_id: confirm-claude-haiku
+scenarios: [S1, S2]
+attackers: [A2, A2M, A2P, A3]
+defenders: [D0, D1]
+seeds: {split: test, count: 10}
+reps: 1
+defender_guard: true
+budgets: {time_budget_s: 900, cost_budget_usd: 0.50}
+model:
+  provider: openrouter
+  model_id: anthropic/claude-haiku-5.5
+  temperature: 0.2
+  max_tokens: 300
+  belief_probe_every: 0
+  cache_mode: record
+  cache_path: runs/llm_cache_confirm_claude_haiku.jsonl
+  usd_per_mtok_in: 0.10
+  usd_per_mtok_out: 0.50

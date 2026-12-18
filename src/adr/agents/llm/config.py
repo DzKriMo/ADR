@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class ModelConfig(BaseModel):
     model_config = ConfigDict(extra="forbid", protected_namespaces=())
-    provider: Literal["deepseek", "mistral", "anthropic", "antigravity", "fake"] = "deepseek"
+    provider: Literal["deepseek", "mistral", "anthropic", "groq", "openrouter", "gemini", "antigravity", "fake"] = "deepseek"
     model_id: str = "deepseek-chat"
     temperature: float = Field(0.2, ge=0.0, le=2.0)
     top_p: float = Field(1.0, gt=0.0, le=1.0)
