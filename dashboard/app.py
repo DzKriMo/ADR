@@ -48,9 +48,9 @@ NO_UAR = [f for f in D.TRACE_FEATURES if f != "useful_action_ratio"]
 CORE_AUTONOMY = [f for f in NO_UAR if f not in ("action_diversity", "action_diversity_pre")]
 
 DEV_FAMILIES = {
-    "DeepSeek": "pilot-deepseek",
-    "Mistral Small": "pilot-mistral-small",
-    "Mistral Large": "pilot-mistral-large",
+    "DeepSeek": "pilot-scale",
+    "Mistral Small": "pilot-mistral",
+    "Mistral Large": "pilot-large",
     "GLM": "pilot-glm",
     "Gemini Flash-Lite": "pilot-gemini-flash-lite",
 }
