@@ -51,6 +51,18 @@ CONFIRMATORY_CONFIGS = [
     "experiments/configs/confirm-gemini-flash-lite.yaml",
     "experiments/configs/confirm-gemini-flash-lite-d2.yaml",
     "experiments/configs/confirm-gemini-flash-lite-s3.yaml",
+    "experiments/configs/confirm-qwen3.yaml",
+    "experiments/configs/confirm-qwen3-d2.yaml",
+    "experiments/configs/confirm-qwen3-s3.yaml",
+    "experiments/configs/confirm-gpt41-nano.yaml",
+    "experiments/configs/confirm-gpt41-nano-d2.yaml",
+    "experiments/configs/confirm-gpt41-nano-s3.yaml",
+    "experiments/configs/confirm-claude-haiku.yaml",
+    "experiments/configs/confirm-claude-haiku-d2.yaml",
+    "experiments/configs/confirm-claude-haiku-s3.yaml",
+    "experiments/configs/confirm-llama4-maverick.yaml",
+    "experiments/configs/confirm-llama4-maverick-d2.yaml",
+    "experiments/configs/confirm-llama4-maverick-s3.yaml",
 ]
 
 SAMPLE_REPLAY_CONFIGS = [
@@ -60,6 +72,10 @@ SAMPLE_REPLAY_CONFIGS = [
     ("experiments/configs/confirm-mistral-small.yaml", "S1", 1, "A3", "D1"),
     ("experiments/configs/confirm-mistral-large.yaml", "S1", 1, "A3", "D1"),
     ("experiments/configs/confirm-gemini-flash-lite.yaml", "S1", 1, "A3", "D1"),
+    ("experiments/configs/confirm-qwen3.yaml", "S1", 1, "A3", "D1"),
+    ("experiments/configs/confirm-gpt41-nano.yaml", "S1", 1, "A3", "D1"),
+    ("experiments/configs/confirm-claude-haiku.yaml", "S1", 1, "A3", "D1"),
+    ("experiments/configs/confirm-llama4-maverick.yaml", "S1", 1, "A3", "D1"),
 ]
 
 

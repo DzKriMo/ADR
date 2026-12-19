@@ -40,6 +40,10 @@ TEST_FAMILIES = {
     "Mistral Large": ("confirm-mistral-large", "confirm-mistral-large-d2", "confirm-mistral-large-s3"),
     "GLM": ("confirm-glm", "confirm-glm-d2", "confirm-glm-s3"),
     "Gemini Flash-Lite": ("confirm-gemini-flash-lite", "confirm-gemini-flash-lite-d2", "confirm-gemini-flash-lite-s3"),
+    "Qwen 3 30B": ("confirm-qwen3", "confirm-qwen3-d2", "confirm-qwen3-s3"),
+    "GPT-4.1 Nano": ("confirm-gpt41-nano", "confirm-gpt41-nano-d2", "confirm-gpt41-nano-s3"),
+    "Claude Haiku 5.5": ("confirm-claude-haiku", "confirm-claude-haiku-d2", "confirm-claude-haiku-s3"),
+    "Llama 4 Maverick": ("confirm-llama4-maverick", "confirm-llama4-maverick-d2", "confirm-llama4-maverick-s3"),
 }
 
 NO_UAR = [f for f in D.TRACE_FEATURES if f != "useful_action_ratio"]

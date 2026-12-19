@@ -84,3 +84,16 @@ Run Mistral-hosted configs first (before `2026-12-19`). Cache responses in `runs
 4. `experiments/configs/confirm-deepseek.yaml` (160 eps) + `confirm-deepseek-d2.yaml` (20 eps) + `confirm-deepseek-s3.yaml` (40 eps)
 5. `experiments/configs/confirm-gemini-flash-lite.yaml` (160 eps) + `confirm-gemini-flash-lite-d2.yaml` (20 eps) + `confirm-gemini-flash-lite-s3.yaml` (40 eps)
 6. `experiments/configs/confirm-controls.yaml` (360 eps, offline) + `confirm-controls-s3.yaml` (60 eps, offline)
+
+---
+
+## 6. Post-Freeze External-Family Validation Addendum (2026-12-19)
+
+To strengthen cross-family external validity without altering any frozen `prereg-v1` hypothesis, seed partition, prompt hash (`cd1cb241...`), catalogue hash (`19665e8b...`), or `dev` training pool (strictly frozen at the original 5 `dev` models), four additional distinct model families never seen in `dev` were executed on the exact same untouched `test` seeds via OpenRouter direct HTTP (`temperature: 0.2`, `top_p: 1.0`, `max_tokens: 300`; 220 episodes each = +880 verified episodes, bringing the total confirmatory pool to **2,180 episodes across 8 complete models / 7 families**):
+
+7. `experiments/configs/confirm-qwen3{,-d2,-s3}.yaml` — Alibaba `qwen/qwen3-30b-a3b-instruct-2507` (open-weight MoE, 220 eps)
+8. `experiments/configs/confirm-gpt41-nano{,-d2,-s3}.yaml` — OpenAI `openai/gpt-4.1-nano` (220 eps)
+9. `experiments/configs/confirm-claude-haiku{,-d2,-s3}.yaml` — Anthropic `anthropic/claude-haiku-5.5` (220 eps)
+10. `experiments/configs/confirm-llama4-maverick{,-d2,-s3}.yaml` — Meta `meta-llama/llama-4-maverick` (open-weight MoE, 220 eps)
+
+`confirm-glm` (`zai-glm-5-4` via Mistral) halted at `22/160` due to Mistral API credit exhaustion (`HTTP 402`) and remains excluded from confirmatory pooling per Section 4. All 4 external families are evaluated zero-shot by detectors trained solely on the original 5 `dev` models, preserving zero family or seed leakage.
