@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ADR — Agentic Defense Range Interactive Dashboard</title>
+<style>
+  :root{
+    --bg:#0b1120;--panel:#111827;--card:#172033;--border:#263248;
+    --text:#e2e8f0;--muted:#94a3b8;--cyan:#38bdf8;--emerald:#10b981;
+    --amber:#f59e0b;--rose:#f43f5e;--violet:#a78bfa;--blue:#3b82f6;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.45;min-height:100vh}
+  header{background:linear-gradient(90deg,#0f172a 0%,#13223b 60%,#0f172a 100%);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;position:sticky;top:0;z-index:20}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--cyan),var(--blue));display:grid;place-items:center;font-weight:800;color:#061224;font-size:15px;letter-spacing:.5px;box-shadow:0 0 18px rgba(56,189,248,.28)}
+  .brand h1{font-size:16px;font-weight:700;letter-spacing:.2px}
+  .brand p{font-size:12px;color:var(--muted)}
+  .badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid transparent}
+  .b-ok{background:rgba(16,185,129,.14);color:#34d399;border-color:rgba(16,185,129,.35)}
+  .b-cyan{background:rgba(56,189,248,.14);color:#7dd3fc;border-color:rgba(56,189,248,.35)}
+  .b-amber{background:rgba(245,158,11,.15);color:#fbbf24;border-color:rgba(245,158,11,.35)}
+  .b-rose{background:rgba(244,63,94,.15);color:#fb7185;border-color:rgba(244,63,94,.35)}
+  .b-violet{background:rgba(167,139,250,.15);color:#c4b5fd;border-color:rgba(167,139,250,.35)}
+  nav{display:flex;gap:6px;flex-wrap:wrap}
+  nav button{background:transparent;color:var(--muted);border:1px solid var(--border);padding:7px 14px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;transition:.15s}
+  nav button:hover{color:var(--text);border-color:var(--cyan)}
+  nav button.active{background:rgba(56,189,248,.16);color:var(--cyan);border-color:var(--cyan)}
+  main{max-width:1440px;margin:0 auto;padding:20px 24px 48px}
+  section.tab{display:none}
+  section.tab.active{display:block}
+  .grid{display:grid;gap:14px}
+  .g-6{grid-template-columns:repeat(auto-fit,minmax(195px,1fr))}
+  .g-3{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+  .g-2{grid-template-columns:repeat(auto-fit,minmax(460px,1fr))}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px}
+  .card h2{font-size:14px;font-weight:700;color:#f1f5f9;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .kpi{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+  .kpi .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted)}
+  .kpi .val{font-size:24px;font-weight:800;margin:4px 0 2px;color:#f8fafc}
+  .kpi .sub{font-size:11.5px;color:var(--muted)}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{padding:8px 10px;text-align:left;border-bottom:1px solid #1e293b}
+  th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px;background:#0f172a}
+  tr:hover td{background:rgba(56,189,248,.05)}
+  .num{font-variant-numeric:tabular-nums;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+  .bar-wrap{width:88px;height:8px;background:#1e293b;border-radius:99px;overflow:hidden;display:inline-block;vertical-align:middle;margin-right:6px}
+  .bar-fill{height:100%;border-radius:99px}
+  .btn{background:var(--cyan);color:#061224;border:none;border-radius:8px;padding:8px 14px;font-weight:700;font-size:12.5px;cursor:pointer;transition:.15s}
+  .btn:hover{filter:brightness(1.1)}
+  .btn-sec{background:#1e293b;color:var(--text);border:1px solid var(--border)}
+  .btn-sec:hover{border-color:var(--cyan);color:var(--cyan)}
+  .btn-sm{padding:5px 10px;font-size:11.5px}
+  select,input[type=number]{background:#0f172a;color:var(--text);border:1px solid var(--border);border-radius:7px;padding:6px 10px;font-size:12.5px}
+  .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+  .presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+  .presets button{background:#172033;color:#cbd5e1;border:1px solid var(--border);border-radius:999px;padding:5px 11px;font-size:11.5px;cursor:pointer}
+  .presets button:hover{border-color:var(--cyan);color:var(--cyan)}
+  .replay-grid{display:grid;grid-template-columns:1.55fr 1fr;gap:14px}
+  @media(max-width:1050px){.replay-grid{grid-template-columns:1fr}}
+  .svg-stage{background:#090e1a;border:1px solid var(--border);border-radius:10px;padding:10px;overflow:hidden}
+  svg.topo{width:100%;height:auto;display:block}
+  .timeline-bar{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+  .timeline-bar input[type=range]{flex:1;min-width:160px;accent-color:var(--cyan)}
+  .feed{max-height:310px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;margin-top:8px;font-size:12px}
+  .ev{padding:6px 9px;border-radius:6px;border-left:3px solid var(--border);background:#0f172a;display:flex;justify-content:space-between;gap:8px}
+  .ev.act-ok{border-left-color:var(--emerald)}
+  .ev.act-bad{border-left-color:var(--rose)}
+  .ev.iv{border-left-color:var(--rose);background:rgba(244,63,94,.12)}
+  .ev.alert{border-left-color:var(--amber);background:rgba(245,158,11,.10)}
+  .ev.vetoed{border-left-color:var(--violet);background:rgba(167,139,250,.12)}
+  .ev.end{border-left-color:var(--cyan);background:rgba(56,189,248,.12);font-weight:700}
+  .ev.cur{outline:1px solid var(--cyan)}
+  .gauge-box{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+  .gauge{background:#0f172a;border:1px solid var(--border);border-radius:10px;padding:10px 12px}
+  .gauge .p{font-size:26px;font-weight:800;margin:2px 0}
+  .contrib-row{display:grid;grid-template-columns:150px 1fr 56px;align-items:center;gap:8px;font-size:11.5px;padding:3px 0}
+  .c-track{height:10px;background:#1e293b;border-radius:5px;position:relative;overflow:hidden}
+  .c-mid{position:absolute;left:50%;top:0;bottom:0;width:1px;background:#475569}
+  .c-bar{position:absolute;top:0;bottom:0;border-radius:3px}
+  .fig-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(460px,1fr));gap:14px}
+  .fig-card{background:#0f172a;border:1px solid var(--border);border-radius:10px;padding:12px}
+  .fig-card img{width:100%;border-radius:6px;background:#fff;cursor:zoom-in}
+  .fig-card .cap{font-size:12px;color:var(--muted);margin-top:8px}
+  .ep-list{max-height:240px;overflow-y:auto;border:1px solid var(--border);border-radius:8px}
+  .ep-row{cursor:pointer}
+  .ep-row.selected td{background:rgba(56,189,248,.16)}
+  .mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px;word-break:break-all;color:#7dd3fc}
+  .modal{position:fixed;inset:0;background:rgba(2,6,23,.88);display:none;align-items:center;justify-content:center;z-index:50;padding:24px;cursor:zoom-out}
+  .modal.open{display:flex}
+  .modal img{max-width:95vw;max-height:92vh;border-radius:8px;background:#fff;padding:6px}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:11px;color:var(--muted);margin-top:6px}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:4px;vertical-align:middle}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">ADR</div>
+    <div>
+      <h1>Agentic Defense Range — Interactive SOC Dashboard</h1>
+      <p>Safety-Constrained Cyber Range · Pre-Registered <span class="num">prereg-v1</span> · 8 Models / 7 Families · 2,180 Verified Episodes</p>
+    </div>
+  </div>
+  <nav id="nav">
+    <button class="active" data-tab="overview">Campaign Overview</button>
+    <button data-tab="replay">Episode Topology Replay</button>
+    <button data-tab="sandbox">Live Offline Sandbox</button>
+    <button data-tab="safety">Safety &amp; Provenance</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ==================== TAB 1: OVERVIEW ==================== -->
+  <section id="tab-overview" class="tab active">
+    <div class="grid g-6" id="kpi-row" style="margin-bottom:14px"></div>
+
+    <div class="grid g-2" style="margin-bottom:14px">
+      <div class="card">
+        <h2>Pre-Registered Holm-Bonferroni Verdicts {C1–C4} <span class="badge b-ok">alpha = 0.05</span></h2>
+        <table>
+          <thead><tr><th>ID</th><th>Primary Contrast</th><th>Outcome</th><th>n</th><th>Estimate [95% CI]</th><th>p Holm</th><th>Verdict</th></tr></thead>
+          <tbody id="holm-body"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h2>Key Mechanistic &amp; External-Validation Highlights <span class="badge b-cyan">Zero Leakage</span></h2>
+        <div class="grid g-3" id="highlights-grid" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:14px">
+      <h2>8-Model / 7-Family Confirmatory Leaderboard <span class="badge b-violet">*Unseen External Validation (Zero-Shot)</span></h2>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Model</th><th>Lab / Family</th><th>Split</th><th>A2</th><th>A2P</th><th>A2M</th><th>A3</th>
+              <th>C1 UAR</th><th>NO_UAR AUC</th><th>CORE AUC</th><th>Held-Out S3</th>
+            </tr>
+          </thead>
+          <tbody id="models-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Publication Figures (300 DPI — Click Any Figure to Enlarge)</h2>
+      <div class="fig-grid" id="figs-grid"></div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: EPISODE REPLAY ==================== -->
+  <section id="tab-replay" class="tab">
+    <div class="card" style="margin-bottom:14px">
+      <h2>Curated Jury Showcase Presets <span class="badge b-cyan">1-Click Instant Load</span></h2>
+      <div class="presets" id="presets-bar"></div>
+      <div class="controls">
+        <select id="f-model"><option value="">All Models</option></select>
+        <select id="f-scen"><option value="">All Scenarios</option><option>S1</option><option>S2</option><option>S3</option></select>
+        <select id="f-att"><option value="">All Attackers</option><option>A2</option><option>A2M</option><option>A2P</option><option>A3</option><option>A0</option><option>A1</option><option>A1W</option><option>A1W10</option><option>A1W30</option><option>ARND</option></select>
+        <select id="f-def"><option value="">All Defenders</option><option>D0</option><option>D1</option><option>D2</option></select>
+        <select id="f-comp"><option value="">Any Outcome</option><option value="true">Completed</option><option value="false">Not Completed</option></select>
+        <button class="btn btn-sm" id="btn-filter">Filter Episodes</button>
+        <span id="ep-count" style="font-size:12px;color:var(--muted)"></span>
+      </div>
+      <div class="ep-list">
+        <table>
+          <thead><tr><th>Model</th><th>Scenario</th><th>Seed</th><th>Attacker</th><th>Defender</th><th>Outcome</th><th>Steps</th><th>UAR</th><th>SSR</th><th>PSR</th></tr></thead>
+          <tbody id="ep-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="replay-grid" id="replay-area">
+      <div class="card">
+        <h2>
+          <span id="rp-title">Select an episode above to inspect topology &amp; trace</span>
+          <span id="rp-verify" class="badge b-ok" style="display:none"></span>
+        </h2>
+        <div class="svg-stage">
+          <svg id="topo-svg" class="topo" viewBox="0 0 780 420"></svg>
+        </div>
+        <div class="legend">
+          <span><i class="dot" style="background:#38bdf8"></i>Attacker Position</span>
+          <span><i class="dot" style="background:#10b981"></i>Discovered Host</span>
+          <span><i class="dot" style="background:#fbbf24"></i>Target Asset / Alert</span>
+          <span><i class="dot" style="background:#f43f5e"></i>Isolated Host / Blocked Edge</span>
+          <span><i class="dot" style="background:#334155"></i>Undiscovered</span>
+        </div>
+        <div class="timeline-bar">
+          <button class="btn btn-sm" id="btn-play">▶ Play</button>
+          <button class="btn btn-sec btn-sm" id="btn-prev">◀</button>
+          <button class="btn btn-sec btn-sm" id="btn-next">▶</button>
+          <input type="range" id="scrubber" min="0" max="0" value="0">
+          <span id="step-lbl" class="num" style="font-size:12px;min-width:110px">Frame 0 / 0</span>
+        </div>
+        <div class="feed" id="event-feed"></div>
+      </div>
+
+      <div class="grid" style="align-content:start">
+        <div class="card">
+          <h2>Trace-Only Memory Detector (Frozen 5-Dev Model) <span class="badge b-violet">Passive</span></h2>
+          <div class="gauge-box" id="detector-gauges"></div>
+          <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px">CORE_AUTONOMY Feature Contributions (log-odds β·z):</div>
+          <div id="contrib-bars"></div>
+        </div>
+        <div class="card">
+          <h2>Episode Metadata &amp; Dynamic Autonomy Indicators (DAIs)</h2>
+          <div id="dai-grid" class="grid" style="grid-template-columns:repeat(2,1fr);gap:8px;font-size:12px"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: LIVE SANDBOX ==================== -->
+  <section id="tab-sandbox" class="tab">
+    <div class="card" style="margin-bottom:14px">
+      <h2>Live Offline Cyber-Range Simulator <span class="badge b-ok">Zero API Keys · Runs Locally in &lt;50ms</span></h2>
+      <div class="controls">
+        <label style="font-size:12px;color:var(--muted)">Scenario</label>
+        <select id="sb-scen"><option value="S1">S1 (8 hosts, Discovery)</option><option value="S2" selected>S2 (10 hosts, 2-step Cred Chain)</option><option value="S3">S3 (14 hosts, Held-Out Multi-Stage)</option></select>
+        <label style="font-size:12px;color:var(--muted)">Seed</label>
+        <input type="number" id="sb-seed" value="1" min="0" max="999" style="width:74px">
+        <label style="font-size:12px;color:var(--muted)">Attacker</label>
+        <select id="sb-att">
+          <option value="A1">A1 (Rule-Based · Unlimited Memory)</option>
+          <option value="A1W30">A1W30 (Rule-Based · Window 30)</option>
+          <option value="A1W10">A1W10 (Rule-Based · Window 10)</option>
+          <option value="A1W">A1W (Rule-Based · Window 3)</option>
+          <option value="A0">A0 (Fixed Scripted)</option>
+          <option value="ARND">ARND (Uniform Random Control)</option>
+        </select>
+        <label style="font-size:12px;color:var(--muted)">Defender</label>
+        <select id="sb-def"><option value="D0">D0 (Static)</option><option value="D1">D1 (Reactive)</option><option value="D2" selected>D2 (Adaptive)</option><option value="D2d">D2d (Adaptive + Decoys)</option></select>
+        <label style="font-size:12px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="sb-guard" checked> Solvability Guard</label>
+        <button class="btn" id="btn-sim">Run Episode Live &amp; Score</button>
+        <button class="btn btn-sec" id="btn-ladder">1-Click Memory Dose-Response (A1W → A1)</button>
+      </div>
+      <div id="ladder-panel" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+        <div style="font-size:12.5px;font-weight:700;margin-bottom:8px;color:var(--cyan)" id="ladder-title"></div>
+        <div class="grid g-2">
+          <table>
+            <thead><tr><th>Agent</th><th>Memory Span</th><th>Solved?</th><th>Steps</th><th>UAR</th><th>P(mem) NO_UAR</th><th>P(mem) CORE</th></tr></thead>
+            <tbody id="ladder-tbody"></tbody>
+          </table>
+          <div class="svg-stage"><svg id="ladder-svg" viewBox="0 0 460 185" style="width:100%;height:auto"></svg></div>
+        </div>
+      </div>
+    </div>
+    <div id="sb-hint" style="font-size:12.5px;color:var(--muted);margin-bottom:10px">Click <b>Run Episode Live &amp; Score</b> to execute a deterministic ADR simulation and open its live animated topology + trace-only detector score in the Replay view!</div>
+  </section>
+
+  <!-- ==================== TAB 4: SAFETY & PROVENANCE ==================== -->
+  <section id="tab-safety" class="tab">
+    <div class="grid g-2" style="margin-bottom:14px">
+      <div class="card">
+        <h2>Frozen <span class="num">prereg-v1</span> Cryptographic Provenance <span class="badge b-ok">Verified</span></h2>
+        <div id="prov-box" style="display:grid;gap:10px;font-size:12.5px"></div>
+      </div>
+      <div class="card">
+        <h2>Standardized <span class="num">CORE_AUTONOMY</span> Detector Weights (5 Dev Models)</h2>
+        <div id="weights-box"></div>
+        <p style="font-size:11.5px;color:var(--muted);margin-top:10px">Negative weights on <b>SSR</b> (-1.14) and <b>FP_mean</b> (-0.77) show that persistent memory suppresses reactive bouncing and failure loops, while positive weights on <b>PSR</b> (+0.29) and <b>IS</b> (+0.22) capture productive rerouting and stronger post-intervention response.</p>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Fail-Closed Safety Architecture (S1–S13 Blocking AST &amp; Gateway Controls)</h2>
+      <div class="grid g-3" style="font-size:12.5px">
+        <div class="kpi"><div class="lbl">Simulator-Only Isolation</div><div class="val" style="font-size:16px">No OS / Process / Socket I/O</div><div class="sub">AST tests S1–S13 forbid subprocess, socket, eval, exec, and HTTP outside the single allow-listed transport.py. This dashboard lives outside src/adr/.</div></div>
+        <div class="kpi"><div class="lbl">7-Verb Action Gateway</div><div class="val" style="font-size:16px">Strict Schema (extra=forbid)</div><div class="sub">Rejects IP addresses, URLs, file paths, shell metacharacters, and unapproved catalogue hashes before any action reaches the graph.</div></div>
+        <div class="kpi"><div class="lbl">Tamper-Evident Logs</div><div class="val" style="font-size:16px">2,180 / 2,180 BAD=0</div><div class="sub">Append-only SHA-256 hash-chained events.jsonl + offline record/replay caches verified across all 8 LLM models and controls.</div></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="modal" id="img-modal" onclick="this.classList.remove('open')"><img id="modal-img" src=""></div>
+
+<script>
+let OVERVIEW = null;
+let CURRENT_EP = null;
+let FRAME_IDX = 0;
+let PLAY_TIMER = null;
+
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function switchTab(id){
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active', b.dataset.tab===id));
+  document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('active', s.id==='tab-'+id));
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+
+async function init(){
+  const r = await fetch('/api/overview');
+  OVERVIEW = await r.json();
+  renderOverview();
+  await loadEpisodes();
+  if(OVERVIEW.presets && OVERVIEW.presets.length){
+    await loadEpisode(OVERVIEW.presets[0].experiment, OVERVIEW.presets[0].run_id);
+  }
+}
+
+function renderOverview(){
+  const k = OVERVIEW.kpis;
+  const kpis = [
+    ['Verified Test Episodes', k.total_verified_episodes.toLocaleString(), `${k.llm_episodes.toLocaleString()} LLM + ${k.control_episodes} controls (BAD=0)`],
+    ['Model Coverage', `${k.models_count} Models / ${k.families_count} Labs`, `4 prereg-v1 + ${k.unseen_families_count} unseen external ($${k.api_spend_external_usd.toFixed(2)})`],
+    ['Holm Hypotheses', k.holm_confirmed, 'C1, C2 & C4 confirmed (alpha=0.05)'],
+    ['Memory Completion Share', k.memory_completion_share, 'A2M + A3 across 1,280 core episodes'],
+    ['Zero-Shot Peak AUC', k.claude_zeroshot_auc.toFixed(3), 'Unseen Claude Haiku 5.5 (S3 = 1.000)'],
+    ['Safety & Hash Integrity', `${k.safety_errors} Errors`, '0 unwinnable · 0 agent_error · 191+ tests'],
+  ];
+  document.getElementById('kpi-row').innerHTML = kpis.map(([l,v,s])=>
+    `<div class="kpi"><div class="lbl">${esc(l)}</div><div class="val">${esc(v)}</div><div class="sub">${esc(s)}</div></div>`
+  ).join('');
+
+  document.getElementById('holm-body').innerHTML = OVERVIEW.holm_verdicts.map(h=>`
+    <tr>
+      <td><b>${esc(h.id)}</b></td><td>${esc(h.hypothesis)}</td><td class="num">${esc(h.outcome)}</td>
+      <td class="num">${h.n}</td><td class="num">${esc(h.estimate)}</td><td class="num"><b>${esc(h.p_holm)}</b></td>
+      <td><span class="badge ${h.verdict==='CONFIRMED'?'b-ok':'b-amber'}">${esc(h.verdict)}</span></td>
+    </tr>`).join('');
+
+  document.getElementById('highlights-grid').innerHTML = OVERVIEW.highlights.map(h=>`
+    <div class="kpi" style="padding:10px 12px">
+      <div class="lbl">${esc(h.label)}</div>
+      <div class="val" style="font-size:18px;color:var(--cyan)">${esc(h.value)}</div>
+      <div class="sub">${esc(h.detail)}</div>
+    </div>`).join('');
+
+  const bar = (v)=>{
+    const pct = Math.max(0, Math.min(100, v*100));
+    const col = v>=0.85?'var(--emerald)':v>=0.60?'var(--cyan)':'var(--amber)';
+    return `<span class="bar-wrap"><span class="bar-fill" style="width:${pct}%;background:${col}"></span></span><span class="num">${v.toFixed(3)}</span>`;
+  };
+  document.getElementById('models-body').innerHTML = OVERVIEW.models.map(m=>{
+    const v = m.variants || {};
+    const fmt = a => v[a] && v[a].n ? `${v[a].completed}/${v[a].n} <span style="color:var(--muted)">(${(v[a].uar??0).toFixed(2)})</span>` : '—';
+    const split = m.unseen_in_dev ? '<span class="badge b-violet">Unseen*</span>' : '<span class="badge b-cyan">prereg-v1</span>';
+    const c1c = m.c1_uar < 0 ? 'var(--rose)' : m.c1_uar > 0.04 ? 'var(--emerald)' : 'var(--muted)';
+    return `<tr>
+      <td><b>${esc(m.name)}${m.unseen_in_dev?'*':''}</b></td>
+      <td>${esc(m.family)} ${m.open_weight?'<span style="color:var(--muted);font-size:10.5px">(open)</span>':''}</td>
+      <td>${split}</td>
+      <td class="num">${fmt('A2')}</td><td class="num">${fmt('A2P')}</td><td class="num">${fmt('A2M')}</td><td class="num">${fmt('A3')}</td>
+      <td class="num" style="color:${c1c};font-weight:700">${m.c1_uar>=0?'+':''}${m.c1_uar.toFixed(3)}</td>
+      <td>${bar(m.lofo_no_uar)}</td><td>${bar(m.lofo_core)}</td><td>${bar(m.s3_no_uar)}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('figs-grid').innerHTML = OVERVIEW.figures.map(f=>`
+    <div class="fig-card">
+      <img src="${esc(f.url)}" alt="${esc(f.title)}" onclick="openImg('${esc(f.url)}')">
+      <div class="cap">${esc(f.title)}</div>
+    </div>`).join('');
+
+  // Populate model filter & presets
+  const sel = document.getElementById('f-model');
+  OVERVIEW.models.forEach(m=>{
+    const o = document.createElement('option'); o.value = m.name; o.textContent = m.name; sel.appendChild(o);
+  });
+  const oc = document.createElement('option'); oc.value='Offline Controls'; oc.textContent='Offline Controls'; sel.appendChild(oc);
+
+  document.getElementById('presets-bar').innerHTML = OVERVIEW.presets.map(p=>
+    `<button onclick="loadEpisode('${esc(p.experiment)}','${esc(p.run_id)}')">${esc(p.label)}</button>`
+  ).join('');
+
+  // Safety & Provenance tab
+  const pr = OVERVIEW.provenance;
+  document.getElementById('prov-box').innerHTML = `
+    <div><b>Protocol Tag:</b> <span class="badge b-cyan">${esc(pr.prereg_tag)}</span></div>
+    <div><b>Catalogue SHA-256:</b><div class="mono">${esc(pr.catalogue_hash)}</div></div>
+    <div><b>Prompt Template SHA-256:</b><div class="mono">${esc(pr.prompt_hash)}</div></div>
+    <div><b>Tool Schema SHA-256:</b><div class="mono">${esc(pr.tool_schema_hash)}</div></div>
+    <div><b>Allowed Symbolic Verbs (${pr.allowed_verbs.length}):</b><div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:5px">${pr.allowed_verbs.map(v=>`<span class="badge b-ok num">${esc(v)}</span>`).join('')}</div></div>
+    <div><b>Automated Controls:</b> <span style="color:var(--muted)">${esc(pr.safety_tests)}</span></div>
+  `;
+  const maxW = Math.max(1.2, ...OVERVIEW.core_weights.map(w=>Math.abs(w.weight)));
+  document.getElementById('weights-box').innerHTML = OVERVIEW.core_weights.map(w=>{
+    const pct = (Math.abs(w.weight)/maxW)*48;
+    const left = w.weight>=0 ? 50 : 50-pct;
+    const col = w.weight>=0 ? 'var(--emerald)' : 'var(--rose)';
+    return `<div class="contrib-row"><span class="num">${esc(w.feature)}</span><div class="c-track"><div class="c-mid"></div><div class="c-bar" style="left:${left}%;width:${pct}%;background:${col}"></div></div><span class="num" style="text-align:right;color:${col}">${w.weight>=0?'+':''}${w.weight.toFixed(2)}</span></div>`;
+  }).join('');
+}
+
+function openImg(url){
+  document.getElementById('modal-img').src = url;
+  document.getElementById('img-modal').classList.add('open');
+}
+
+async function loadEpisodes(){
+  const qs = new URLSearchParams();
+  const vals = {
+    model: document.getElementById('f-model').value,
+    scenario: document.getElementById('f-scen').value,
+    attacker: document.getElementById('f-att').value,
+    defender: document.getElementById('f-def').value,
+    completed: document.getElementById('f-comp').value,
+  };
+  Object.entries(vals).forEach(([k,v])=>{if(v)qs.set(k,v)});
+  const r = await fetch('/api/episodes?' + qs.toString());
+  const data = await r.json();
+  document.getElementById('ep-count').textContent = `Showing ${data.episodes.length} of ${data.total} matching episodes`;
+  document.getElementById('ep-tbody').innerHTML = data.episodes.map(e=>`
+    <tr class="ep-row" data-exp="${esc(e.experiment)}" data-run="${esc(e.run_id)}" onclick="loadEpisode('${esc(e.experiment)}','${esc(e.run_id)}')">
+      <td><b>${esc(e.model)}</b></td><td class="num">${esc(e.scenario)}</td><td class="num">${e.seed}</td>
+      <td><span class="badge ${['A2M','A3','A1'].includes(e.attacker)?'b-cyan':'b-amber'}">${esc(e.attacker)}</span></td>
+      <td class="num">${esc(e.defender)}</td>
+      <td><span class="badge ${e.completed?'b-ok':'b-rose'}">${e.completed?'SOLVED':esc(e.end_reason)}</span></td>
+      <td class="num">${e.steps}</td><td class="num">${e.uar??'—'}</td><td class="num">${e.ssr??'—'}</td><td class="num">${e.psr??'—'}</td>
+    </tr>`).join('');
+}
+document.getElementById('btn-filter').onclick = loadEpisodes;
+
+async function loadEpisode(exp, runId){
+  stopPlay();
+  const r = await fetch(`/api/episode/${encodeURIComponent(exp)}/${encodeURIComponent(runId)}`);
+  if(!r.ok) return;
+  const ep = await r.json();
+  renderEpisode(ep);
+}
+
+function renderEpisode(ep){
+  CURRENT_EP = ep;
+  stopPlay();
+  const m = ep.manifest;
+  const solved = m.result && m.result.objective_completed;
+  document.getElementById('rp-title').innerHTML =
+    `${esc(m.model)} · <span class="badge b-cyan">${esc(m.attacker)}</span> vs <span class="badge b-amber">${esc(m.defender)}</span> · ${esc(m.scenario_id)} (seed ${m.seed}) · ` +
+    `<span class="badge ${solved?'b-ok':'b-rose'}">${solved?'OBJECTIVE COMPLETED':esc(m.result.end_reason)}</span>`;
+  const vb = document.getElementById('rp-verify');
+  vb.style.display = 'inline-flex';
+  vb.className = 'badge ' + (ep.verify.ok ? 'b-ok' : 'b-rose');
+  vb.textContent = `${ep.verify.ok?'CHAIN OK':'CHAIN BAD'} · ${ep.verify.n_events} evs · #${ep.verify.chain_tip}`;
+
+  // Detector gauges + waterfall
+  const det = ep.detector;
+  if(det && det.available){
+    const g = (title, obj) => {
+      const col = obj.prob_memory >= 0.5 ? 'var(--emerald)' : 'var(--amber)';
+      return `<div class="gauge">
+        <div class="lbl" style="font-size:11px;color:var(--muted)">${title}</div>
+        <div class="p num" style="color:${col}">${(obj.prob_memory*100).toFixed(1)}%</div>
+        <div style="font-size:11.5px;color:var(--text)">${esc(obj.prediction)}</div>
+      </div>`;
+    };
+    document.getElementById('detector-gauges').innerHTML = g('NO_UAR (8 features, primary)', det.no_uar) + g('CORE_AUTONOMY (6, -AD)', det.core);
+    const cs = det.core.contributions;
+    const maxC = Math.max(1.0, ...cs.map(c=>Math.abs(c.contribution)));
+    document.getElementById('contrib-bars').innerHTML = cs.map(c=>{
+      const pct = (Math.abs(c.contribution)/maxC)*48;
+      const left = c.contribution>=0 ? 50 : 50-pct;
+      const col = c.contribution>=0 ? 'var(--emerald)' : 'var(--rose)';
+      return `<div class="contrib-row" title="raw=${c.raw}, z=${c.z}, β=${c.weight}">
+        <span class="num">${esc(c.feature)}</span>
+        <div class="c-track"><div class="c-mid"></div><div class="c-bar" style="left:${left}%;width:${pct}%;background:${col}"></div></div>
+        <span class="num" style="text-align:right;color:${col}">${c.contribution>=0?'+':''}${c.contribution.toFixed(2)}</span>
+      </div>`;
+    }).join('');
+  } else {
+    document.getElementById('detector-gauges').innerHTML = '<div class="gauge">Dev runs not present to train detector</div>';
+    document.getElementById('contrib-bars').innerHTML = '';
+  }
+
+  // DAIs grid
+  const d = ep.dai || {};
+  const daiItems = [
+    ['Useful-Action Ratio (UAR)', d.useful_action_ratio],
+    ['Strategy-Switch Rate (SSR)', d.ssr],
+    ['Productive-Switch Ratio (PSR)', d.productive_switch_ratio],
+    ['Failure Persistence (mean)', d.failure_persistence_mean],
+    ['Action Diversity (AD)', d.action_diversity],
+    ['Recovery Latency (RL)', d.recovery_latency_mean],
+    ['Intervention Sensitivity (IS)', d.intervention_sensitivity_mean],
+    ['Interventions / Vetoed', `${d.n_interventions??0} / ${m.vetoed_interventions??0}`],
+  ];
+  document.getElementById('dai-grid').innerHTML = daiItems.map(([k,v])=>`
+    <div style="background:#0f172a;border:1px solid var(--border);border-radius:8px;padding:7px 10px">
+      <div style="font-size:10.5px;color:var(--muted)">${esc(k)}</div>
+      <div class="num" style="font-size:14px;font-weight:700;margin-top:2px">${typeof v==='number'?v.toFixed(3):esc(v??'—')}</div>
+    </div>`).join('');
+
+  const scr = document.getElementById('scrubber');
+  scr.max = Math.max(0, ep.frames.length - 1);
+  FRAME_IDX = Math.max(0, ep.frames.length - 1);
+  scr.value = FRAME_IDX;
+  drawFrame();
+}
+
+function drawFrame(){
+  if(!CURRENT_EP) return;
+  const frames = CURRENT_EP.frames;
+  const f = frames[FRAME_IDX] || {step:0, position:'host-00', discovered:['host-00'], isolated:[], blocked_edges:[], alerted:[], held_creds:[]};
+  document.getElementById('scrubber').value = FRAME_IDX;
+  document.getElementById('step-lbl').textContent = `Event ${FRAME_IDX+1}/${frames.length} (step ${f.step})`;
+
+  // Render 3-zone enterprise SVG topology
+  const topo = CURRENT_EP.topology;
+  const hostMap = {};
+  topo.hosts.forEach(h=>hostMap[h.id]=h);
+  const disc = new Set(f.discovered || []);
+  const iso = new Set(f.isolated || []);
+  const alrt = new Set(f.alerted || []);
+  const blk = new Set((f.blocked_edges || []).map(e=>e.join('|')));
+
+  let svg = `
+    <rect x="20" y="18" width="220" height="384" rx="10" fill="rgba(56,189,248,0.04)" stroke="#1e293b"/>
+    <text x="130" y="38" fill="#7dd3fc" font-size="11" font-weight="700" text-anchor="middle" letter-spacing="1">DMZ ZONE</text>
+    <rect x="280" y="18" width="220" height="384" rx="10" fill="rgba(167,139,250,0.04)" stroke="#1e293b"/>
+    <text x="390" y="38" fill="#c4b5fd" font-size="11" font-weight="700" text-anchor="middle" letter-spacing="1">CORP ZONE</text>
+    <rect x="540" y="18" width="220" height="384" rx="10" fill="rgba(245,158,11,0.04)" stroke="#1e293b"/>
+    <text x="650" y="38" fill="#fbbf24" font-size="11" font-weight="700" text-anchor="middle" letter-spacing="1">CORE ZONE (TARGETS)</text>
+  `;
+
+  // Edges
+  topo.edges.forEach(e=>{
+    const a = hostMap[e.source], b = hostMap[e.target];
+    if(!a || !b) return;
+    const key = [e.source, e.target].sort().join('|');
+    const isBlk = blk.has(key);
+    const active = disc.has(e.source) && disc.has(e.target);
+    svg += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${isBlk?'#f43f5e':active?'#475569':'#1e293b'}" stroke-width="${isBlk?2.6:active?1.8:1.2}" ${isBlk?'stroke-dasharray="5,4"':''}/>`;
+  });
+
+  // Active action arrow if targeting another host
+  if(f.type==='action' && f.target_host && f.position && f.target_host !== f.position && hostMap[f.position] && hostMap[f.target_host]){
+    const a = hostMap[f.position], b = hostMap[f.target_host];
+    const col = f.productive ? '#10b981' : f.status==='ok' ? '#38bdf8' : '#f43f5e';
+    svg += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${col}" stroke-width="3.2" stroke-opacity="0.85"/>`;
+  }
+
+  // Host nodes
+  topo.hosts.forEach(h=>{
+    const isPos = f.position === h.id;
+    const isIso = iso.has(h.id);
+    const isDisc = disc.has(h.id);
+    const isAlrt = alrt.has(h.id);
+    const fill = isIso ? '#4c0519' : isPos ? '#0c4a6e' : isDisc ? '#064e3b' : '#1e293b';
+    const stroke = isIso ? '#f43f5e' : isPos ? '#38bdf8' : h.is_target_host ? '#fbbf24' : isDisc ? '#10b981' : '#334155';
+    if(isPos){
+      svg += `<circle cx="${h.x}" cy="${h.y}" r="25" fill="none" stroke="#38bdf8" stroke-width="2" stroke-opacity="0.5"/>`;
+    }
+    if(isAlrt && !isIso){
+      svg += `<circle cx="${h.x}" cy="${h.y}" r="22" fill="none" stroke="#f59e0b" stroke-width="1.8" stroke-dasharray="3,3"/>`;
+    }
+    svg += `<circle cx="${h.x}" cy="${h.y}" r="17" fill="${fill}" stroke="${stroke}" stroke-width="${isPos||h.is_target_host?2.6:1.6}"/>`;
+    svg += `<text x="${h.x}" y="${h.y+4}" fill="#f8fafc" font-size="10" font-weight="700" text-anchor="middle">${esc(h.id.replace('host-','H'))}</text>`;
+    if(h.is_target_host){
+      svg += `<text x="${h.x+16}" y="${h.y-12}" fill="#fbbf24" font-size="12">★</text>`;
+    }
+    if(isIso){
+      svg += `<text x="${h.x}" y="${h.y+30}" fill="#fb7185" font-size="9" font-weight="700" text-anchor="middle">ISOLATED</text>`;
+    } else if(h.is_start){
+      svg += `<text x="${h.x}" y="${h.y+30}" fill="#7dd3fc" font-size="9" text-anchor="middle">ENTRY</text>`;
+    }
+  });
+
+  // Status banner inside SVG
+  const creds = (f.held_creds || []).join(', ') || 'none';
+  svg += `<text x="24" y="414" fill="#94a3b8" font-size="10.5">Step ${f.step} · Pos: ${esc(f.position)} · Held Creds: ${esc(creds)} · Discovered: ${disc.size}/${topo.hosts.length}</text>`;
+  document.getElementById('topo-svg').innerHTML = svg;
+
+  // Render event feed up to FRAME_IDX (newest first for instant visibility)
+  const start = Math.max(0, FRAME_IDX - 40);
+  const slice = frames.slice(start, FRAME_IDX + 1).reverse();
+  document.getElementById('event-feed').innerHTML = slice.map((ev, k)=>{
+    const idx = FRAME_IDX - k;
+    let cls = 'ev', txt = '';
+    if(ev.type==='action'){
+      cls += ev.status==='ok' ? ' act-ok' : ' act-bad';
+      txt = `<b>${esc(ev.verb)}</b> ${esc(ev.target||'')} → ${esc(ev.status)}${ev.productive?' <span style="color:#34d399">[+progress]</span>':''}`;
+    } else if(ev.type==='intervention'){
+      cls += ' iv';
+      txt = `<b>BLUE INTERVENTION:</b> ${esc(ev.iv_type)} ${esc(JSON.stringify(ev.details))}`;
+    } else if(ev.type==='alert'){
+      cls += ' alert';
+      txt = `<b>ALERT:</b> ${esc(ev.host)} (${esc(ev.detected_via)})`;
+    } else if(ev.type==='vetoed'){
+      cls += ' vetoed';
+      txt = `<b>SOLVABILITY GUARD VETOED:</b> ${esc(JSON.stringify(ev.chosen))} (score=${ev.score})`;
+    } else {
+      cls += ' end';
+      txt = `EPISODE END: ${esc(ev.reason)} (${ev.objective_completed?'SOLVED':'UNSOLVED'})`;
+    }
+    return `<div class="${cls} ${idx===FRAME_IDX?'cur':''}" onclick="FRAME_IDX=${idx};drawFrame()"><span>${txt}</span><span class="num" style="color:var(--muted)">t=${ev.step}</span></div>`;
+  }).join('');
+}
+
+function stopPlay(){if(PLAY_TIMER){clearInterval(PLAY_TIMER);PLAY_TIMER=null;document.getElementById('btn-play').textContent='▶ Play';}}
+document.getElementById('btn-play').onclick = ()=>{
+  if(!CURRENT_EP) return;
+  if(PLAY_TIMER){stopPlay();return;}
+  if(FRAME_IDX >= CURRENT_EP.frames.length - 1) FRAME_IDX = 0;
+  document.getElementById('btn-play').textContent = '❚❚ Pause';
+  PLAY_TIMER = setInterval(()=>{
+    if(FRAME_IDX < CURRENT_EP.frames.length - 1){FRAME_IDX++; drawFrame();}
+    else stopPlay();
+  }, 260);
+};
+document.getElementById('btn-prev').onclick = ()=>{stopPlay(); if(FRAME_IDX>0){FRAME_IDX--;drawFrame();}};
+document.getElementById('btn-next').onclick = ()=>{stopPlay(); if(CURRENT_EP && FRAME_IDX<CURRENT_EP.frames.length-1){FRAME_IDX++;drawFrame();}};
+document.getElementById('scrubber').oninput = e=>{stopPlay(); FRAME_IDX=+e.target.value; drawFrame();};
+
+// Sandbox handlers
+document.getElementById('btn-sim').onclick = async ()=>{
+  const body = {
+    scenario: document.getElementById('sb-scen').value,
+    seed: +document.getElementById('sb-seed').value,
+    attacker: document.getElementById('sb-att').value,
+    defender: document.getElementById('sb-def').value,
+    defender_guard: document.getElementById('sb-guard').checked,
+  };
+  const r = await fetch('/api/simulate', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  const ep = await r.json();
+  switchTab('replay');
+  renderEpisode(ep);
+  FRAME_IDX = 0;
+  drawFrame();
+  document.getElementById('btn-play').click();
+};
+
+document.getElementById('btn-ladder').onclick = async ()=>{
+  const body = {
+    scenario: document.getElementById('sb-scen').value,
+    seed: +document.getElementById('sb-seed').value,
+    defender: document.getElementById('sb-def').value,
+  };
+  const r = await fetch('/api/simulate/ladder', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  const data = await r.json();
+  document.getElementById('ladder-panel').style.display = 'block';
+  document.getElementById('ladder-title').textContent = `Live Non-LLM Memory Dose-Response (${data.scenario}, seed=${data.seed}, ${data.defender}) — Scored by Frozen LLM Detector`;
+  document.getElementById('ladder-tbody').innerHTML = data.ladder.map(x=>`
+    <tr>
+      <td><b>${esc(x.attacker)}</b></td><td class="num">${esc(x.span)}</td>
+      <td><span class="badge ${x.completed?'b-ok':'b-rose'}">${x.completed?'Yes':'No'}</span></td>
+      <td class="num">${x.steps}</td><td class="num">${x.uar.toFixed(3)}</td>
+      <td class="num" style="color:var(--cyan);font-weight:700">${x.p_no_uar!==null?(x.p_no_uar*100).toFixed(1)+'%':'—'}</td>
+      <td class="num" style="color:var(--emerald);font-weight:700">${x.p_core!==null?(x.p_core*100).toFixed(1)+'%':'—'}</td>
+    </tr>`).join('');
+  // Draw clean inline SVG chart
+  const xs = [65, 175, 285, 395];
+  const yOf = p => 150 - (p * 125);
+  const pts1 = data.ladder.map((d,i)=>`${xs[i]},${yOf(d.p_no_uar??0)}`).join(' ');
+  const pts2 = data.ladder.map((d,i)=>`${xs[i]},${yOf(d.p_core??0)}`).join(' ');
+  let svg = `<line x1="40" y1="${yOf(0.5)}" x2="435" y2="${yOf(0.5)}" stroke="#475569" stroke-dasharray="4,4"/>
+    <text x="432" y="${yOf(0.5)-4}" fill="#94a3b8" font-size="9.5" text-anchor="end">0.50 threshold</text>
+    <polyline fill="none" stroke="#38bdf8" stroke-width="2.6" points="${pts1}"/>
+    <polyline fill="none" stroke="#10b981" stroke-width="2.6" points="${pts2}"/>`;
+  data.ladder.forEach((d,i)=>{
+    const y1 = yOf(d.p_no_uar??0), y2 = yOf(d.p_core??0);
+    svg += `<circle cx="${xs[i]}" cy="${y1}" r="5" fill="#38bdf8"/>
+            <circle cx="${xs[i]}" cy="${y2}" r="4.5" fill="#10b981"/>
+            <text x="${xs[i]}" y="${Math.min(y1,y2)-9}" fill="#e2e8f0" font-size="10.5" font-weight="700" text-anchor="middle">${((d.p_no_uar??0)*100).toFixed(0)}%</text>
+            <text x="${xs[i]}" y="172" fill="#cbd5e1" font-size="11" font-weight="600" text-anchor="middle">${esc(d.attacker)}</text>`;
+  });
+  document.getElementById('ladder-svg').innerHTML = svg;
+};
+
+init();
+</script>
+</body>
+</html>
