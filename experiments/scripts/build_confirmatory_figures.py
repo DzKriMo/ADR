@@ -167,7 +167,7 @@ def main() -> int:
     ax.set_yticks(y_pos)
     ax.set_yticklabels(labels)
     ax.set_xlabel("Paired difference in useful-action ratio")
-    ax.set_title(f"A. C1: Memory Effect under D1\n(Holm p = {p_holm[0]:.4f} — CONFIRMED)")
+    ax.set_title(f"A. C1: Memory Effect under D1\n(Holm p = {p_holm[0]:.4f})")
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=1, fontsize=8, frameon=True)
 
     # Panel B: C2 Planner (A2P-A2 & A3-A2M, D1, chance-corr PSR)
@@ -187,8 +187,8 @@ def main() -> int:
                     fmt="^", color=C_GRAY, capsize=3, lw=lw, ms=ms, label="A3 − A2M (with memory)" if i == 0 else None)
     ax.axhline(0.5, color="#999999", lw=0.9)
     ax.axhline(4.5, color="#cccccc", lw=0.8, ls="--")
-    ax.set_xlabel("Paired difference in chance-corrected PSR")
-    ax.set_title(f"B. C2: Planner Effect under D1\n(Holm p = {p_holm[1]:.4f} — CONFIRMED)")
+    ax.set_xlabel("Paired difference in productive-switch ratio (PSR)")
+    ax.set_title(f"B. C2: Planner Effect under D1\n(Holm p = {p_holm[1]:.4f})")
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=1, fontsize=8, frameon=True)
 
     # Panel C: C3 Defense (A3 D2-D0 on SSR)
@@ -371,12 +371,12 @@ def main() -> int:
     short_fams = [f.replace("Flash-Lite", "FL").replace("Maverick*", "Mav.*").replace("Haiku 5.5*", "Haiku*").replace(" 30B*", "*") for f in fams]
     ax1.set_xticks(x)
     ax1.set_xticklabels(short_fams, rotation=24, ha="right", fontsize=8.2)
-    ax1.set_ylim(0, 48)
+    ax1.set_ylim(0, 52)
     ax1.set_ylabel("Objective completion rate (% of 40 test eps)")
     ax1.set_title(f"A. Objective Completion by Architecture\n({mem_comp}/{tot_comp} = {100*mem_comp/max(1,tot_comp):.1f}% from memory variants A2M & A3)")
     ax1.legend(title="Variant", loc="upper left", ncol=4, fontsize=7.8, title_fontsize=7.8, frameon=True)
 
-    # Panel B: Chance-corrected PSR (value minus ARND baseline)
+    # Panel B: Baseline-anchored PSR (value minus ARND baseline)
     ax2.axhline(0.0, color="#333333", lw=1.1, ls=":", label="Random policy (ARND = 0)")
     for j, att in enumerate(variants):
         vals = []
@@ -387,11 +387,11 @@ def main() -> int:
     ax2.set_xticks(x)
     ax2.set_xticklabels(short_fams, rotation=24, ha="right", fontsize=8.2)
     ax2.set_ylim(-0.38, 0.42)
-    ax2.set_ylabel("Chance-corrected PSR (variant − ARND)")
-    ax2.set_title("B. Chance-Corrected Productive Switching\n(stateless A2 falls below random in every family)")
+    ax2.set_ylabel("Baseline-anchored PSR (variant − ARND)")
+    ax2.set_title("B. Baseline-Anchored Productive Switching\n(stateless A2 falls below random in every model)")
     ax2.legend(loc="upper left", ncol=2, fontsize=7.6, frameon=True)
 
-    fig.suptitle(f"Architecture Effects on Task Success & Chance-Corrected Adaptation (8 Models / 7 Families, n = {len(test_core)})",
+    fig.suptitle(f"Architecture Effects on Task Success & Baseline-Anchored Adaptation (8 Models / 7 Families, n = {len(test_core)})",
                  y=1.02, fontsize=11.5, fontweight="bold")
     fig.tight_layout()
     fig.savefig(fig_dir / "confirm_fig4_chance_corrected.png")

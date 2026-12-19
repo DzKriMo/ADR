@@ -12,9 +12,9 @@ model:
   provider: openrouter
   model_id: anthropic/claude-haiku-5.5
   temperature: 0.2
-  max_tokens: 300
+  max_tokens: 1200
   belief_probe_every: 0
   cache_mode: record
-  cache_path: runs/llm_cache_confirm_claude_haiku.jsonl
+  cache_path: runs/llm_cache_confirm_claude_haiku_mt1200.jsonl
   usd_per_mtok_in: 0.10
   usd_per_mtok_out: 0.50
