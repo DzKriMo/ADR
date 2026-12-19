@@ -27,6 +27,7 @@ make reproduce
 | **`fast`** *(default)* | `python reproducibility/reproduce.py --mode fast` | ~3–5 min | (1) Frozen `prereg-v1` hashes (`catalogue_hash`, `prompt_hash`, `tool_schema_hash`), (2) full 191-test suite including safety AST controls S1–S13, (3) **bit-identical offline replay** (`cache_mode: replay`, API keys stripped) across all 8 confirmatory LLM models (`DeepSeek`, `Mistral Small`, `Mistral Large`, `Gemini Flash-Lite`, `Qwen 3 30B`, `GPT-4.1 Nano`, `Claude Haiku 5.5`, `Llama 4 Maverick`) + offline controls (`A1`, `ARND`), (4) hash-chain integrity of all 2,180 confirmatory episodes (`BAD=0`, `0` unwinnable, `0` errors), and (5) full regeneration of `docs/confirmatory-report.md` and `docs/figures/confirm_fig1..4.png`. |
 | **`verify-only`** | `python reproducibility/reproduce.py --mode verify-only` | ~15 s | Frozen hashes + full 191-test suite + hash-chain integrity of existing `runs/confirm-*` traces. |
 | **`full`** | `python reproducibility/reproduce.py --mode full` | ~8–15 min | Replays **all 2,180** confirmatory test-seed episodes offline from JSONL caches into `runs/_reproduce_full/`, verifies every hash chain, recomputes every `dai.json` / `channel_dai.json`, and regenerates the confirmatory report and 4 figures. |
+| **`table9`** | `python reproducibility/reproduce_table9.py` | ~1 min | Reproduces Table 9 (`NO_UAR`, `OBS_NOVELTY`, `repeat_ok`, `OBS+`), competence-matched AUCs, frozen `dev`-selected $k^*=25$ prefix AUCs, and paired cluster-bootstrap 95% CIs on $\Delta\mathrm{AUC}$ directly from `runs/`. |
 
 Add `--skip-reports` to skip regenerating `docs/confirmatory-report.md` and figures when running a quick CI/smoke check.
 
@@ -45,8 +46,8 @@ Frozen at git tag `prereg-v1` (`8e1b9e3`) prior to executing any untouched `test
 `runs/` is gitignored because the full trace and cache archive is ~90 MB. Place the archived Zenodo release bundle into `runs/` so it contains:
 - `runs/confirm-controls/`, `runs/confirm-controls-s3/` (`420` offline control episodes)
 - `runs/confirm-{deepseek,mistral-small,mistral-large,gemini-flash-lite,qwen3,gpt41-nano,claude-haiku,llama4-maverick}{,-d2,-s3}/` (`1,760` confirmatory LLM episodes across 8 models / 7 families)
-- `runs/pilot-{deepseek,mistral-small,mistral-large,glm,gemini-flash-lite}/` (`720` exploratory `dev`-seed episodes used strictly as detector training sets)
-- Offline response caches: `runs/llm_cache_confirm.jsonl`, `runs/llm_cache_confirm_deepseek.jsonl`, `runs/llm_cache_confirm_gemini_flash_lite.jsonl`, `runs/llm_cache_confirm_{qwen3,gpt41_nano,claude_haiku,llama4_maverick}.jsonl`.
+- `runs/pilot-{scale,mistral,large,glm,gemini-flash-lite}/` (`720` exploratory `dev`-seed episodes used strictly as detector training sets)
+- Offline response caches: `runs/llm_cache_confirm.jsonl`, `runs/llm_cache_confirm_deepseek.jsonl`, `runs/llm_cache_confirm_gemini_flash_lite.jsonl`, `runs/llm_cache_confirm_{qwen3,gpt41_nano,claude_haiku_mt1200,llama4_maverick}.jsonl`.
 
 When `runs/` is absent (e.g., on a fresh GitHub clone), `reproduce.py --mode fast` still validates frozen hashes and runs all 191 automated unit & safety tests cleanly without failing.
 
