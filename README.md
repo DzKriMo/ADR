@@ -59,12 +59,12 @@ Trained strictly on the original 5 `dev` models (`N-1` LOFO for original 4; zero
 
 ---
 
-## ADR-Docker: Live Multi-Container Sim-to-Real & Outcomes-Only Ablation
+## ADR-Docker: Containerised Replication & Outcomes-Only Ablation
 
-To validate zero-shot Sim-to-Real transfer onto real container HTTP/firewall logs (zero `p_t`), independently confirm `OBS+` on the previously untouched validation split (`split=val`, seeds `0, 7, 8, 10, 16`), and test the outcomes-only memory ablation (`A2M_NO_FAIL`: stripping all failed/denied/blocked entries from memory), **`containers/`** compiles seeded ADR topologies into live multi-container Docker networks (**780 total live container episodes**, **40,167 real HTTP calls**, **875 live defender control-plane interventions**):
+To validate zero-shot transfer across execution backends onto container HTTP access logs (zero `p_t`), independently confirm frozen `OBS+` (frozen at commit `6999627`, 19 Dec 2026; parameter SHA-256 `a93b2183...66c8`) on the previously untouched validation split (`split=val`, seeds `0, 7, 8, 10, 16`), and test the outcomes-only memory ablation (`A2M_NO_FAIL`: stripping all failed/denied/blocked entries from memory), **`containers/`** compiles seeded ADR topologies into live multi-container Docker networks (**780 total live container episodes**, **40,167 real HTTP calls**, **875 live defender control-plane interventions**):
 
 - **Tier-1 Deterministic Controls (`n=180`, 10 topologies / 90 containers):** **`180/180` (100.0%)** exact symbolic parity across `D0–D2`; monotonic zero-shot `OBS+` dose-response (`0.151 → 0.436 → 0.565 → 0.811`; `A1 vs A1W` AUC `1.000`).
-- **Tier-2 Live-LLM Sim-to-Real & Fresh-Split Confirmation (`n=480` core across 6 frontier families, LOFO zero-shot from symbolic `dev`):** **`OBS+` = `0.822`** (`95% CI [0.795, 0.852]`; `0.789` at $k^*=25$; **`0.806`** across 203 competence-matched pairs; **6/6 families above chance**: Claude Haiku 5.5 `0.985`, Qwen 3 30B `0.932`, Llama 4 Maverick `0.881`, DeepSeek `0.839`, Gemini 3.1 Flash-Lite `0.833`, GPT-4.1 Nano `0.619`) vs. stateless `OBS_STATUS` (`0.585`).
+- **Tier-2 Sim-to-Container Replication & Fresh-Split Confirmation (`n=480` core across six LLM families, LOFO zero-shot from frozen symbolic `dev`):** **`OBS+` = `0.822`** (`95% CI [0.795, 0.852]`; `0.789` at $k^*=25$; **`0.806`** on 203 non-completing pairs; **`0.737`** `[0.674, 0.793]` on 106 strict caliper-matched pairs; **5/6 families with 95% cluster CIs strictly above 0.50**: Claude Haiku 5.5 `0.985`, Qwen 3 30B `0.932`, Llama 4 Maverick `0.881`, DeepSeek `0.839`, Gemini 3.1 Flash-Lite `0.833`; GPT-4.1 Nano `0.619 [.43, .81]`, $p=0.034$) vs. stateless `OBS_STATUS` (`0.585`).
 - **Outcomes-Only Memory Ablation (`A2M_NO_FAIL`, `n=120` live Docker episodes):** Stripping every failure and blocked-target entry from `EpisodicMemory` preserves **`OBS+` = `0.821`** (`[0.779, 0.868]`) vs. full-memory `A2M vs A2` (`0.826`), collapses `repeat_fail` to `0.479`, and leaves `A2M vs A2M_NO_FAIL` indistinguishable from chance (`0.479` `[0.436, 0.524]`).
 
 <p align="center">

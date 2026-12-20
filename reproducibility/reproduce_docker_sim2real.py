@@ -7,6 +7,7 @@ Usage (from repo root):
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import statistics
@@ -245,22 +246,55 @@ def main() -> None:
             matched.extend(d[0][:m])
             matched.extend(d[1][:m])
     cm_panel = eval_panel(matched, {"A2M", "A3"}, {"A2", "A2P"}, "sc_lofo_full")
-    print(f"\n  Competence-matched non-completing pairs (n={len(matched)//2} pairs, {len(matched)} eps):")
+    # Strict 1:1 caliper matching on |delta OBS_UAR| <= 0.03
+    by_cell_cal = defaultdict(lambda: {0: [], 1: []})
+    for r in core:
+        lbl = 1 if r["attacker"] in ("A2M", "A3") else 0
+        by_cell_cal[(r["model"], r["scenario"], r["defender"])][lbl].append(r)
+    caliper = []
+    for _, d in sorted(by_cell_cal.items()):
+        used_p = set()
+        for rn in d[0]:
+            un = rn["f_full"]["obs_nov"]["useful_action_ratio"]
+            best_j, best_diff = None, 0.030001
+            for j, rp in enumerate(d[1]):
+                if j in used_p:
+                    continue
+                diff = abs(rp["f_full"]["obs_nov"]["useful_action_ratio"] - un)
+                if diff <= best_diff:
+                    best_diff, best_j = diff, j
+            if best_j is not None:
+                used_p.add(best_j)
+                caliper.extend([rn, d[1][best_j]])
+    cal_panel = eval_panel(caliper, {"A2M", "A3"}, {"A2", "A2P"}, "sc_lofo_full")
+    print(f"\n  Non-completing pairs (n={len(matched)//2} pairs, {len(matched)} eps):")
     for d, v in cm_panel.items():
         print(f"    {d:14s}: AUC={v['auc']:.3f}  95% CI [{v['ci'][0]:.3f}, {v['ci'][1]:.3f}]")
+    print(f"\n  Strict caliper-matched |delta OBS_UAR|<=0.03 (n={len(caliper)//2} pairs, {len(caliper)} eps):")
+    for d, v in cal_panel.items():
+        print(f"    {d:14s}: AUC={v['auc']:.3f}  95% CI [{v['ci'][0]:.3f}, {v['ci'][1]:.3f}]")
 
-    print("\n=== 2. PER-FAMILY ZERO-SHOT SIM-TO-REAL (LOFO, full trace) ===")
-    print(f"{'Model':23s} | {'Comp%':6s} | {'STAT':6s} | {'OBS':6s} | {'R_ok':6s} | {'OBS+':6s} | {'k*25+':6s}")
-    print("-" * 74)
+    print("\n=== 2. PER-FAMILY ZERO-SHOT CONTAINERISED REPLICATION (LOFO, full trace + 95% cluster CI) ===")
+    print(f"{'Model':23s} | {'Comp%':6s} | {'STAT':6s} | {'OBS':6s} | {'R_ok':6s} | {'OBS+ [95% CI]':18s} | {'k*25+':6s}")
+    print("-" * 88)
     per_fam_out = {}
     for display, _, _ in DOCKER_FAMILIES:
         sub = [r for r in core if r["model"] == display]
         y = np.asarray([1 if r["attacker"] in ("A2M", "A3") else 0 for r in sub], int)
+        g = [(r["scenario"], r["seed"]) for r in sub]
         comp = 100.0 * sum(r["completed"] for r in sub) / len(sub)
         aucs = {d: fast_auc(y, np.asarray([r["sc_lofo_full"][d] for r in sub], float)) for d in DETECTOR_SPECS}
+        ci_p = cluster_auc_ci(y, np.asarray([r["sc_lofo_full"]["OBS+"] for r in sub], float), g)
         k25p = fast_auc(y, np.asarray([r["sc_lofo_k25"]["OBS+"] for r in sub], float))
-        per_fam_out[display] = {"n": len(sub), "comp_pct": round(comp, 2), **{k: round(v, 4) for k, v in aucs.items()}, "OBS+_k25": round(k25p, 4)}
-        print(f"{display:23s} | {comp:5.1f}% | {aucs['OBS_STATUS']:.3f}  | {aucs['OBS_NOVELTY']:.3f}  | {aucs['repeat_ok']:.3f}  | {aucs['OBS+']:.3f}  | {k25p:.3f}")
+        per_fam_out[display] = {
+            "n": len(sub), "comp_pct": round(comp, 2),
+            **{k: round(v, 4) for k, v in aucs.items()},
+            "OBS+_ci": ci_p["ci"], "OBS+_k25": round(k25p, 4),
+        }
+        print(
+            f"{display:23s} | {comp:5.1f}% | {aucs['OBS_STATUS']:.3f}  | {aucs['OBS_NOVELTY']:.3f}  | "
+            f"{aucs['repeat_ok']:.3f}  | {aucs['OBS+']:.3f} [{ci_p['ci'][0]:.2f},{ci_p['ci'][1]:.2f}]  | {k25p:.3f}"
+        )
 
     print("\n=== 3. OUTCOMES-ONLY MEMORY ABLATION (A2M_NO_FAIL: zero blocked-target / failure list) ===")
     ab_a2m_a2 = eval_panel(all_recs, {"A2M"}, {"A2"}, "sc_lofo_full")
