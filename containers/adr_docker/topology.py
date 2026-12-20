@@ -10,6 +10,7 @@ Docker enterprise network:
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import time
 import urllib.request
@@ -99,6 +100,11 @@ def compile_topology(
     work_dir.mkdir(parents=True, exist_ok=True)
     cfg_dir = work_dir / "configs"
     cfg_dir.mkdir(parents=True, exist_ok=True)
+    for d in (work_dir, cfg_dir):
+        try:
+            os.chmod(d, 0o755)
+        except OSError:
+            pass
 
     hosts = sorted(graph.hosts(), key=lambda n: n.id)
     services: dict[str, Any] = {}
@@ -134,6 +140,10 @@ def compile_topology(
         }
         cfg_file = cfg_dir / f"{hid}.json"
         cfg_file.write_text(json.dumps(node_cfg, indent=2), encoding="utf-8")
+        try:
+            os.chmod(cfg_file, 0o644)
+        except OSError:
+            pass
 
         cport = base_port + 1 + idx
         ctrl_ports[hid] = cport
