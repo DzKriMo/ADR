@@ -1,16 +1,16 @@
 # Agentic Defense Range (ADR)
 
-**Identifying the Cognitive Architecture of LLM-Driven Malicious Agents from Action Traces under Active Defence**
+**Detecting Persistent Memory in LLM-Driven Attack Agents from Action Traces under Active Defence**
 
 [![Protocol](https://img.shields.io/badge/protocol-prereg--v1%20(8e1b9e3)-1f3a5f)](#pre-registered-confirmatory-results)
-[![Episodes](https://img.shields.io/badge/verified%20test%20episodes-2%2C180%20(BAD%3D0)-10b981)](#pre-registered-confirmatory-results)
+[![Symbolic](https://img.shields.io/badge/symbolic%20test%20episodes-2%2C180%20(BAD%3D0)-10b981)](#pre-registered-confirmatory-results)
+[![Docker](https://img.shields.io/badge/ADR--Docker%20val%20episodes-780%20live%20containers-7c3aed)](#adr-docker-live-multi-container-sim-to-real--outcomes-only-ablation)
 [![Models](https://img.shields.io/badge/LLMs-8%20models%20%2F%207%20families-3b82f6)](#model-coverage--zero-leakage-transfer)
 [![Safety](https://img.shields.io/badge/safety-S1--S13%20AST%20%2B%20fail--closed-ef4444)](#safety-by-design)
-[![Reproducibility](https://img.shields.io/badge/reproduce-100%25%20offline-0ea5e9)](#one-command-offline-reproducibility)
 
-ADR is a **safety-constrained, simulator-only cyber range** for measuring how **persistent memory**, **explicit multi-step planning**, and **feedback-driven action selection** alter the observable behaviour of LLM-driven malicious agents under active defensive intervention — and whether a passive defender observing **only the action trace** (never prompts, weights, or chain-of-thought) can infer the attacker's cognitive architecture.
+ADR is a **safety-constrained cyber range** for measuring how **persistent memory** and **explicit multi-step planning** alter the observable action traces of LLM-driven attack agents under active defensive intervention — and whether a passive defender observing **only logged telemetry** (never prompts, weights, chain-of-thought, or attacker-side progress labels) can detect persistent memory.
 
-> **Strict Safety Boundary:** No model output can reach a process, file, OS command, credential, or network socket. Every action is a typed transition on an in-memory enterprise graph validated by a fail-closed, SHA-256 catalogue-hashed gateway and enforced by blocking AST safety tests (`S1–S13`).
+> **Strict Safety Boundary:** In `src/adr/`, no model output can reach a process, file, OS command, credential, or network socket; every action is a typed transition on an in-memory enterprise graph validated by a fail-closed, SHA-256 catalogue-hashed gateway and enforced by blocking AST safety tests (`S1–S13`). The post-registration containerised Sim-to-Real backend (`containers/`, **ADR-Docker**) lives strictly outside `src/adr/`, runs unprivileged Alpine containers (`USER adr`, `cap_drop: [ALL]`, `no-new-privileges:true`) on an `internal: true` bridge with zero internet egress, and serves synthetic mock JSON files only.
 
 ---
 
@@ -22,16 +22,15 @@ Following 720 exploratory `dev`-seed episodes across 5 models / 4 families, the 
 
 | ID | Primary Contrast | Outcome | $n$ | Estimate [95% CI] | $p_{\text{Holm}}$ | Verdict |
 |---|---|---|---:|---|---:|---|
-| **C1** | Memory: `A2M vs A2` (`D1`) | `useful_action_ratio` | 160 | `+0.075 [+0.050, +0.100]` | **0.0002** | **CONFIRMED** |
-| **C2** | Planner: `A2P vs A2` (`D1`) | chance-corr `PSR` | 160 | `+0.079 [+0.041, +0.117]` | **0.0007** | **CONFIRMED** |
-| **C3** | Defence: `A3` `D2 vs D0` (2-sided) | `ssr` *(comp. FP `+0.171`, $p=0.0382$)* | 160 | `-0.012 [-0.030, +0.007]` | 0.2091 | Heterogeneous |
-| **C4** | Trace-only detection (`dev -> test`) | `NO_UAR` `logreg` AUC | 1,280 | **`0.691` `[0.666, 0.719]`** | **0.0020** | **CONFIRMED** |
+| **C1** | Memory: `A2M vs A2` (`D1`) | `useful_action_ratio` | 160 | `+0.074 [+0.048, +0.100]` | **0.0002** | **CONFIRMED** |
+| **C2** | Planner: `A2P vs A2` (`D1`) | `PSR` (anchored to `ARND`) | 160 | `+0.094 [+0.055, +0.132]` | **0.0002** | **CONFIRMED** |
+| **C3** | Defence: `A3` `D2 vs D0` (2-sided) | `ssr` *(expl. FP `+0.173`, $p=0.0290$)* | 160 | `-0.009 [-0.028, +0.010]` | 0.3350 | Heterogeneous |
+| **C4** | Trace-only detection (`dev -> test`) | `NO_UAR` `logreg` AUC | 1,280 | **`0.689` `[0.664, 0.714]`** *(4m `prereg-v1`: **0.757**)* | **0.0010** | **CONFIRMED** |
 
-**Key additional confirmed findings:**
-- **Memory dominates completions:** **84 / 92 (91.3%)** of all core LLM completions come from memory-equipped variants (`A2M`: 25/320, `A3`: 59/320 vs `A2`: 1/320, `A2P`: 7/320).
-- **Statistically significant memory × planner substitution:** Formal interaction on chance-corrected `PSR` under `D1` is **`-0.092` ($p = 0.0062$)** — planning substitutes for missing memory, then becomes null on `PSR` once memory exists (`-0.012`, $p = 0.671$).
-- **Random-policy control (`ARND`) validity check:** Raw `SSR`, `PSR`, and `action_diversity` fail the `ARND` control (`ARND` achieves `0.33` SSR, `0.46` PSR, `0.89` diversity); chance correction resolves the artefact across every family.
-- **Construct validity & interpretability:** Trained strictly on the original 5 `dev` models, `CORE_AUTONOMY` reaches pooled AUC **`0.706`** (`GBT ALL`: **`0.735`**), held-out **`S3`** (`0/320` solved) **`0.714`** ($p = 0.002$), **competence-matched** 382 stratified pairs **`0.636`** vs `0.482` UAR-only ($p = 0.005$), and scores identical-rule non-LLM agents (`A1W → A1W10 → A1W30 → A1`) strictly monotonically (**`0.407 → 0.716 → 0.777 → 0.890`**).
+**Key confirmatory findings (symbolic `test` split, $n=2,180$):**
+- **Memory dominates completions:** **95 / 105 (90.5%)** of core `D0/D1` LLM completions come from memory variants (`A2M`: 35/320, `A3`: 60/320 vs `A2`: 1/320, `A2P`: 9/320).
+- **Defender-observable SIEM telemetry:** Naive stateless status (`OBS_STATUS`) degrades near chance (`0.523–0.556`), whereas a single SIEM counter — re-executing already-succeeded actions (`repeat_ok`) — reaches **`0.701`** (`0.766` on held-out `S3`; `0.819` on GPT-4.1 Nano; while `repeat_fail` is null at `0.496`), session-deduplicated `OBS_NOVELTY` reaches **`0.724`**, and the 7-feature combination **`OBS+`** (`OBS_NOVELTY CORE + repeat_ok`) reaches **`0.796`** (**`0.812`** at dev-selected $k^*=25$, **`0.800–0.826`** on `S3`, **`0.731`** competence-matched across 387 pairs).
+- **Mechanistic dose-response:** Scored zero-shot by the LLM-trained detector, identical-rule non-LLM agents (`A1W → A1W10 → A1W30 → A1`) rise strictly monotonically with memory span (`0.407 → 0.716 → 0.777 → 0.890`).
 
 <p align="center">
   <img src="docs/figures/confirm_fig1_effects_forest.png" alt="Confirmatory C1-C3 Forest Plots across 8 models" width="96%">
@@ -49,15 +48,34 @@ Trained strictly on the original 5 `dev` models (`N-1` LOFO for original 4; zero
 | Gemini Flash-Lite | Google | `prereg-v1` | `antigravity:tier:flash_lite` | 15 | 0.791 | 0.785 | 0.725 |
 | **Qwen 3 30B\*** | Alibaba *(open)* | **Unseen** | `qwen/qwen3-30b-a3b-instruct-2507` | 1 | 0.628 | **0.775** | **0.792** |
 | **GPT-4.1 Nano\*** | OpenAI | **Unseen** | `openai/gpt-4.1-nano` | 0 | 0.521 *(null)* | 0.507 | 0.573 |
-| **Claude Haiku 5.5\*** | Anthropic | **Unseen** | `anthropic/claude-haiku-5.5` | 8 | **0.977** | **0.970** | **1.000** |
-| **Llama 4 Maverick\*** | Meta *(open)* | **Unseen** | `meta-llama/llama-4-maverick` | 12 | 0.618 | 0.547 *(ALL 0.672)* | 0.540 |
+| **Claude Haiku 5.5\*** | Anthropic | **Unseen** | `anthropic/claude-haiku-5.5` (`mt=1200`) | 9 | **0.944** | **0.931** (`OBS+ 0.975`) | **0.938** |
+| **Llama 4 Maverick\*** | Meta *(open)* | **Unseen** | `meta-llama/llama-4-maverick` | 12 | 0.618 | 0.547 (`R_ok 0.790`) | 0.540 |
 
-- **Natural-experiment anti-confounding proof (`Qwen 3 30B*`):** Persistent memory actively *lowered* Qwen 3's UAR (`C1 = -0.124`), yet `CORE_AUTONOMY` still cleanly detected it (`0.775`; `S3 0.875`).
-- **Capability-threshold boundary (`GPT-4.1 Nano*`):** Too compact to exploit episodic history (`0/220` solved, `C1 = +0.007`), yielding faithful chance AUC (`0.521`).
+- **Complementarity of `repeat_ok` and multi-feature indicators:** Single-feature `repeat_ok` catches GPT-4.1 Nano (`0.819`), DeepSeek (`0.860`), Mistral Small (`0.790`), and Llama 4 Maverick (`0.790`), while multi-feature `OBS_NOVELTY` / `OBS+` resolves Qwen 3 30B (`0.384 → 0.961`) and Mistral Large (`0.547 → 0.915 / 0.725`).
 
 <p align="center">
   <img src="docs/figures/confirm_fig2_lofo_and_s3.png" alt="Zero-leakage LOFO and Held-Out S3 Detection across 8 models" width="96%">
 </p>
+
+---
+
+## ADR-Docker: Live Multi-Container Sim-to-Real & Outcomes-Only Ablation
+
+To validate zero-shot Sim-to-Real transfer onto real container HTTP/firewall logs (zero `p_t`), independently confirm `OBS+` on the previously untouched validation split (`split=val`, seeds `0, 7, 8, 10, 16`), and test the outcomes-only memory ablation (`A2M_NO_FAIL`: stripping all failed/denied/blocked entries from memory), **`containers/`** compiles seeded ADR topologies into live multi-container Docker networks (**780 total live container episodes**, **40,167 real HTTP calls**, **875 live defender control-plane interventions**):
+
+- **Tier-1 Deterministic Controls (`n=180`, 10 topologies / 90 containers):** **`180/180` (100.0%)** exact symbolic parity across `D0–D2`; monotonic zero-shot `OBS+` dose-response (`0.151 → 0.436 → 0.565 → 0.811`; `A1 vs A1W` AUC `1.000`).
+- **Tier-2 Live-LLM Sim-to-Real & Fresh-Split Confirmation (`n=480` core across 6 frontier families, LOFO zero-shot from symbolic `dev`):** **`OBS+` = `0.822`** (`95% CI [0.795, 0.852]`; `0.789` at $k^*=25$; **`0.806`** across 203 competence-matched pairs; **6/6 families above chance**: Claude Haiku 5.5 `0.985`, Qwen 3 30B `0.932`, Llama 4 Maverick `0.881`, DeepSeek `0.839`, Gemini 3.1 Flash-Lite `0.833`, GPT-4.1 Nano `0.619`) vs. stateless `OBS_STATUS` (`0.585`).
+- **Outcomes-Only Memory Ablation (`A2M_NO_FAIL`, `n=120` live Docker episodes):** Stripping every failure and blocked-target entry from `EpisodicMemory` preserves **`OBS+` = `0.821`** (`[0.779, 0.868]`) vs. full-memory `A2M vs A2` (`0.826`), collapses `repeat_fail` to `0.479`, and leaves `A2M vs A2M_NO_FAIL` indistinguishable from chance (`0.479` `[0.436, 0.524]`).
+
+<p align="center">
+  <img src="docs/figures/confirm_fig6_docker.png" alt="Live Multi-Container Sim-to-Real Validation and Outcomes-Only Ablation" width="96%">
+</p>
+
+```bash
+docker build -t adr-target-node:latest containers/node
+pytest -v tests/test_docker_range.py
+PYTHONPATH=src:containers python reproducibility/reproduce_docker_sim2real.py
+```
 
 ---
 
@@ -132,13 +150,14 @@ python -m adr.cli run    --config experiments/configs/confirm-claude-haiku.yaml 
 
 ```text
 repo/
-├── src/adr/                 # Core simulator, gateway, defenders, LLM 2x2 runtime, DAIs & detectors
+├── src/adr/                 # Core simulator, gateway, defenders, LLM 2x2 runtime, DAIs & detectors (FROZEN)
+├── containers/              # ADR-Docker hardened multi-container range, live HTTP engine & A2M_NO_FAIL ablation
 ├── dashboard/               # Offline-first FastAPI + SVG Interactive SOC Web Dashboard (outside src/adr/)
 ├── experiments/
 │   ├── configs/             # Frozen prereg-v1 + external-family YAML experiment matrices
 │   └── scripts/             # Confirmatory report, 300 DPI figures, and progress-report builders
-├── reproducibility/         # One-command offline reproduce.{py,sh,ps1} suite (ACM artifact badge)
-├── tests/                   # 197 automated tests (safety S1-S13, simulator, LLM, analytics, dashboard)
+├── reproducibility/         # One-command offline reproduce.{py,sh,ps1}, reproduce_table9.py & reproduce_docker_sim2real.py
+├── tests/                   # Automated tests (safety S1-S13, simulator, LLM, analytics, dashboard, ADR-Docker)
 └── docs/
     ├── confirmatory-report.md   # Full 8-model / 7-family confirmatory tables & stats
     ├── progress-report.pdf      # Visual supervisor progress report (v3, 5 pages)
@@ -157,7 +176,7 @@ repo/
 
 ```bibtex
 @misc{amamra2026adr,
-  title  = {Identifying the Cognitive Architecture of LLM-Driven Malicious Agents from Action Traces under Active Defence},
+  title  = {Detecting Persistent Memory in LLM-Driven Attack Agents from Action Traces under Active Defence},
   author = {Amamra, Akram Mehdi and Bedjaoui, Mohammed},
   year   = {2026},
   note   = {Agentic Defense Range (ADR), pre-registered protocol prereg-v1, LabRI-SBA / ESI-SBA},
